@@ -11,6 +11,7 @@ find_in_library {query: <label>, image_path: <absolute path to search.png>, limi
 ```
 
 - **Search with both.** Agreement helps reject lookalikes, but a strong text-only candidate can still be `possible` when it is absent from the image result set. A missing `image_score` on a candidate does not prove image search was skipped. Check the recorded request, response's `image` field and any error before diagnosing a search failure.
+- **Keep only 3D assets with PBR.** A candidate needs both a `mesh_asset_id` and a `pbr_asset_id`. Leave out material swatches (no mesh) and raw meshes (no PBR) before reading verdicts.
 - **Use `search.png`, never `crop.png`.** The search finds whatever fills the picture. A padded crop of glasses lying on their case finds the glasses; the red outline on `crop.png` adds noise. `search.png` is the subject's own box with no marking.
 - **The label is the query.** Do not add the description: long queries score lower, not higher. A better word for the object, where the label is vague, is fine.
 - The path is read by Blender, so pass it absolute.

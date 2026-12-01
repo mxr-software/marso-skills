@@ -11,8 +11,20 @@ Inspect the tools actually available, as for generation.
 - **Blender add-on route.** Builds with a `find_in_library` bridge command search the whole library by meaning and appearance: `query` (a few words), `image_path` (a picture of the object), or both. Each result is one asset with its name, `verdict` (`match`, `possible` or `weak`), image and text scores, `pbr_asset_id` and a downloaded `thumbnail_path`. `show_in_library: true` also shows the results in the Library panel's Find mode, where `import_assets` imports them. `search_library` is a different command: it matches names, tags and materials in the projects already cached on this machine, and finds nothing it has not cached.
 - **Without the add-on's search.** Say that the library cannot be searched from here, and browse the user's projects only if they ask. Do not invent a search call.
 
-Search with both a description and an image whenever there is an image:
+### What to look for
 
+Look for 3D assets with PBR unless the user names another kind:
+
+- **Keep a result only when it has both a `mesh_asset_id` and a `pbr_asset_id`.** `find_in_library` also returns material swatches made from an image (a `pbr_asset_id` with no mesh) and raw meshes (no `pbr_asset_id`). Leave those out of the candidates and the report.
+- **The `kinds` parameter does not do this.** It keeps any asset with one row of a listed kind, so `PBR_MATERIAL` still returns swatches. Filter the results instead.
+- **When the user asks for another kind by name** (a material, a raw mesh), search for that kind: pass it in `kinds` and keep the results that fit it.
+- **On another search tool that takes a media or asset type,** set it to 3D assets. Search images, video or all media only when the user asks for them.
+
+### What to search with
+
+Search with both a description and an image:
+
+- **Make the image when none was given.** Crop the object from the user's photograph or reference image. Search by description alone only when no picture of the object exists, and say so in the report.
 - **The image is the object alone.** Crop it tight to the object's own bounds, with no drawn outline. A search finds whatever fills the picture: a crop of glasses on their case finds the glasses.
 - **The description is the object's name**, a few words. Long descriptions score lower, not higher.
 - **With both, a result counts only where the two agree.** An image alone rates lookalikes and neighbours highly and is never a match by itself; a description alone cannot tell this kettle from any kettle.
