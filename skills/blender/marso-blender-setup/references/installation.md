@@ -1,31 +1,39 @@
-# Installation and Blender access
+# Installation
 
-## Identify the two components
+## The pieces
 
-The **Marso add-on** provides the Library, Auto PBR, Retexture, Create, and Studio panels. The **official Blender MCP** provides the assistant's connection into Blender. Installing one does not install the other.
+| Piece | Its job | Where it comes from |
+| --- | --- | --- |
+| Marso add-on | Library, Auto PBR, Retexture, Create and Studio panels, and the commands the skills call. Needs Blender 5.2 or later. | The extension repository `https://marso.app/plugins/blender/repo/index.json` |
+| Blender MCP add-on | Lets the host reach Blender, on port 9876. Its **Auto Start** starts it with Blender. | Blender Lab's release ZIP (`mcp-<version>.zip`) at `projects.blender.org/lab/blender_mcp/releases` |
+| Blender MCP server | Runs beside the host and talks to that add-on. Started by the host as `uv --directory <folder>/mcp run blender-mcp`. | A clone of `https://projects.blender.org/lab/blender_mcp.git` at the release tag |
 
-Use [Blender Lab's official MCP page](https://www.blender.org/lab/mcp-server/) and its linked project for the Blender connection. Other projects also use the name "Blender MCP"; identify the provider rather than substituting one silently.
+Other projects also call themselves "Blender MCP". These skills use Blender Lab's official one: keep a working copy of it, and do not mix one project's add-on with another's server.
 
-Marso 1.21.2 on Blender 5.2 is the inspected baseline; the add-on requires Blender 5.2.0 or later. Read the installed release's manifest or current release information before installation; a newer package can have different requirements. Blender Lab's MCP has its own requirements, so satisfy both. Do not describe the inspected version as the latest without checking.
+## What `apply` does
 
-## Install or enable Marso
+`apply` changes only what `check` reports as missing, in this order:
 
-1. Inspect Blender's version and installed extensions. If Marso is present but disabled, enable it before considering a reinstall.
-2. Enable **Edit → Preferences → System → Allow Online Access**. Open **Get Extensions**, open its repository menu, then choose **Add Remote Repository**.
-3. Paste `https://marso.app/plugins/blender/repo/index.json` and leave the access token empty. Refresh the repository, search for **Marso**, install it and enable the extension.
-4. In a 3D Viewport press `N` and open **Marso**. Verify the loaded version. A **Get started** card at the top of the tab lists whatever is still missing. The public [installation page](https://marso.app/plugins/blender) also describes installation.
-5. Only when the repository cannot be reached, install a downloaded official extension ZIP with **Install from Disk**. A ZIP copy is not subscribed to Blender's repository updates, but the add-on's own update button still updates it.
-6. Continue with [configuration](configuration.md). Installing and updating need no Marso account or API key; Marso service operations need the API key, created in the dashboard under **Settings → API Keys**, and both storage paths set.
+1. If no Marso add-on is installed, it adds the Marso repository (id `marso_app`, no access token) unless one already points at that address, then installs and enables `marso` from it. With `--marso-zip <file>` it installs that official extension ZIP instead.
+2. If no Blender MCP add-on is installed, it reads the newest Blender Lab release and installs and enables its add-on ZIP. With `--mcp-zip <file>` it uses that ZIP.
+3. If the server folder (default `~/blender_mcp`, or `--server-dir`) has no server, it clones Blender Lab's server at the same release tag. It needs `git`. It refuses a folder that already holds something else.
+4. In a fresh Blender process, it sets the preferences, then saves them:
+   - turns on **Allow Online Access**, and enables an installed but disabled add-on;
+   - fills an empty Cache Path or Downloads Path, creating the folder;
+   - turns on **Connect to Marso Agents**, **Allow Control Server**, **Start With Blender** and the Blender MCP's **Auto Start**.
 
-Completion: the Marso panel and add-on preferences are available in the intended Blender session. This alone does not prove account access or the assistant connection.
+Installs use Blender's own extension command line (`blender --command extension`) on the same user profile. Two copies of an add-on stop `apply` before it changes anything.
 
-## Connect the official Blender MCP
+## Without a shell: the steps in Blender
 
-1. Inspect the assistant's available connections. Reuse an already-working official Blender MCP connection.
-2. Follow the current [Blender Lab instructions](https://www.blender.org/lab/mcp-server/) for its Blender-side add-on and MCP server. Install the official MCP bundle where the client supports it; otherwise use the project's documented server configuration.
-3. Configure the assistant's supported local MCP connection. Read current server instructions and tool schemas rather than guessing executable paths, ports, or tool names from another Blender MCP project.
-4. With Blender open, use a read-only operation to return the Blender version and scene identity. Verify it is the same session containing Marso.
+When the host cannot run commands, give the user these steps a few at a time, and record each result as user-confirmed.
 
-Installing a skill does not install an MCP server. A remote connector does not automatically reach a server on the user's loopback address. If the current assistant surface cannot use the official local connection, report that limitation and offer guided desktop setup; Marso work needs that connection.
+1. **Edit → Preferences → System**: turn on **Allow Online Access**.
+2. **Get Extensions**, then the repository menu (top right) → **Add Remote Repository**. Paste `https://marso.app/plugins/blender/repo/index.json`, leave **Access Token** empty, refresh, search **Marso**, **Install**.
+3. Download Blender Lab's `mcp-<version>.zip` from its releases page and use **Install from Disk** from the same menu. In its preferences, check **Auto Start** is on.
+4. **Add-ons → Marso**: set **Cache Path** and **Downloads Path**. Open **Advanced**: turn on **Connect to Marso Agents**, **Allow Control Server** and **Start With Blender**.
+5. The ☰ menu at the bottom left of Preferences → **Save Preferences**.
 
-Do not enable Marso's **Connect to Marso Agents** or **Control Server** solely because the official MCP was installed. Those are separate add-on features described in [configuration](configuration.md#connection-settings).
+If the repository cannot be reached, the Marso extension ZIP from `https://marso.app/plugins/blender` installs the same way as step 3. A ZIP copy is not subscribed to Blender's repository updates, but the add-on's own update button still updates it.
+
+In a 3D Viewport, `N` opens the sidebar; the **Marso** tab's **Get started** card lists whatever is still missing.

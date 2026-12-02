@@ -1,55 +1,122 @@
 ---
 name: marso-blender-setup
-description: "Install, configure, update or troubleshoot the Marso Blender add-on and the Blender MCP connection. Use for first-time setup, account or project settings, missing panels and connection problems."
+description: "Use when setting up Blender for Marso (first install, the Blender MCP, the add-on, its settings or API key), updating the add-on, or fixing a missing panel or broken connection."
 license: Apache-2.0
 ---
 
-# Set up Marso for Blender
+# Set up Blender for Marso
 
-Get the user's existing Blender installation ready for Marso work. Complete the requested installation, configuration, repair, or update, then verify the result. Preserve working settings and the open scene.
+## Overview
 
-## 1. Inspect and choose the route
+This skill gets a user's Blender ready for every Marso skill, doing as much as it can itself. It installs and turns on:
 
-Establish the assistant's actual capabilities: connected Blender tools, desktop control, or instructions only. Use available tools before asking the user for facts they can reveal. Identify the Blender session and installed versions; distinguish a missing add-on from a disabled one.
+- the official Blender MCP: its Blender add-on (with Auto Start) and its server, registered with the host;
+- Blender's **Allow Online Access**;
+- the Marso add-on, with its Cache Path and Downloads Path set, and **Connect to Marso Agents**, **Allow Control Server** and **Start With Blender** on.
 
-The default route is **official Blender MCP + Marso Blender add-on**. The MCP controls Blender; the add-on connects directly to Marso. Every Marso skill uses this route, so both components are required.
+The user does one thing: create a Marso API key and paste it into Blender. The skill walks them through it and waits for "next".
 
-Read [installation](references/installation.md) when either component is missing or the Blender connection is unverified. Read [configuration](references/configuration.md) for settings and connection choices. Read [updates](references/updates.md) for an update request, or [troubleshooting](references/troubleshooting.md) for a fault.
+It keeps what the user already has: an installed copy, chosen folders, a key, an endpoint, a port. It never asks for the key in chat, never prints it, and never generates or imports an asset. Marso work then runs through the Blender MCP and the add-on. Updates and repairs are in [Update or repair](#update-or-repair).
 
-For asset creation in an already working session, use a short readiness check: loaded capabilities, Online Access/credential presence, usable storage and relevant destination. A successful required project-list request can also establish live connectivity. Reuse valid same-session evidence; do not run update checks, download the whole library or repeat full installation verification unless setup/update/troubleshooting or actual library use requires it. New sessions, changed settings and connection failures invalidate the relevant prior evidence.
+`scripts/setup_blender.py` does the Blender side. Run it with Blender's own Python from a shell; run `check` and `apply` while no Blender window is open:
 
-Use the installed version's capabilities and current UI labels. The references describe an inspected implementation, not a guarantee that every version exposes the same commands.
+```text
+<blender> --background --python <skill>/scripts/setup_blender.py -- check
+```
 
-## 2. Complete the missing steps
+It prints one line starting `SETUP_JSON ` with a JSON report: `missing` lists what is left, `actions` what it changed, `problems` what stopped it, and `ready` is true when nothing is left. `<blender>` is the Blender executable: `blender` on the PATH; on Windows, `C:\Program Files\Blender Foundation\Blender <version>\blender.exe`; on macOS, `/Applications/Blender.app/Contents/MacOS/Blender`.
 
-For a setup or repair request, perform routine authorized changes and verify each result. Ask only for missing information that changes the outcome, such as which of two Blender sessions is intended or where the user wants large asset downloads stored.
+## Quick reference
 
-- With desktop control, inspect the current UI before operating it and check the resulting state. Use the supported installation and preferences UI.
-- With a working Blender MCP, prefer its inspection tools and the add-on's existing command interface where available. The [configuration reference](references/configuration.md#using-the-add-ons-command-interface) explains the version-bound interface and asynchronous jobs.
-- With neither, give the next small set of concrete UI steps, then continue from the user's reported result. Describe such checks as user-confirmed, not agent-observed.
-- Let the user enter an API key in the application or use their established credential mechanism. Inspect key presence, never reveal the value in chat, logs, or screenshots.
-- Keep existing valid storage locations. New locations belong outside the extension installation directory. Configure only the connection route being used.
-- For an accompanying creation task, configure its [Studio destination](references/configuration.md#project-destination-for-creation): select a relevant project or create a descriptively named one, verify the selection and save it with the .blend. A setup-only request does not require creating a project.
+| Request | Do this | Read first |
+| --- | --- | --- |
+| Set up Blender for Marso, or "connect you to Marso" | All of [Check](#1-check-what-is-there) to [Verify and report](#5-verify-and-report) | [installation](references/installation.md) |
+| Only check a setup | [Check](#1-check-what-is-there), then [Verify and report](#5-verify-and-report) | nothing |
+| The host cannot see Blender | [Connect the host](#3-connect-the-host-to-the-blender-mcp) | [connect the host](references/connect-agent.md) |
+| No API key, or the key is refused | [Get the API key](#4-get-the-api-key) | [API key](references/api-key.md) |
+| Settings, folders, project destination | [configuration](references/configuration.md) | nothing |
+| Update the add-on | [updates](references/updates.md) | nothing |
+| Something is broken | [troubleshooting](references/troubleshooting.md) | nothing |
 
-When a tool or application requires a user action, explain that specific action. Work within the available interface; a restricted connection is not permission to switch to Python or desktop control to evade its restrictions.
+## 1. Check what is there
 
-## 3. Verify without generating an asset
+1. Find the Blender executable. If there is none, or `check` reports Blender older than 5.2, stop: tell the user to install Blender 5.2 or later from blender.org, then run this skill again. This skill does not install Blender.
+2. Run `check`. Read `missing`, `problems` and the versions.
+3. If `problems` names two copies of an add-on, stop and ask the user which to keep ([troubleshooting](references/troubleshooting.md)). With nobody to answer, report both copies and change nothing.
+4. If `ready` is true, go to [Verify and report](#5-verify-and-report).
 
-Use [configuration verification](references/configuration.md#verification) to check:
+Done when the `check` report is recorded.
 
-1. Marso is enabled in the intended Blender session, with compatible versions.
-2. Online Access is enabled, credentials are configured, and both storage folders are usable.
-3. A current non-generating request to Marso succeeds; distinguish live evidence from cached library contents.
-4. The library loads or reports a valid empty account. An empty library is not a setup failure.
-5. For agent-driven work, the selected Blender connection can inspect that same session.
-6. Changes intended to survive restarts are stored in preferences, rather than existing only as session overrides.
+## 2. Install and set up Blender
 
-Use short calls and follow existing jobs. Return control to Blender between calls so asynchronous work can finish. A timed-out request is not proof that it failed.
+1. If a Blender window is open, ask the user to save their work and close Blender: Blender saves its own preferences when it quits and would undo these changes. With nobody to answer, stop and report that Blender must be closed first.
+2. Tell the user what `apply` downloads: the Marso add-on from `marso.app`, and Blender Lab's MCP add-on and server from `projects.blender.org`.
+3. Run `apply`, adding `--cache` and `--downloads` only for folders the user named; a named folder fills only an empty setting, and `problems` says when one was kept. It does only what `check` found missing:
+   - installs whichever add-on is missing and turns on Online Access;
+   - sets each empty folder to `Documents/Marso/Cache` or `Documents/Marso/Downloads`;
+   - turns on the three Marso switches and the Blender MCP's Auto Start;
+   - downloads the Blender MCP server to `~/blender_mcp`, then saves the preferences.
+4. Read the new report. Each item left in `missing` other than `api_key` or `uv` needs [troubleshooting](references/troubleshooting.md); `problems` gives the exact error. If `mcp_server` is missing because `git` is not installed, ask before installing it, then run `apply` again; with nobody to answer, report it and skip [Connect the host](#3-connect-the-host-to-the-blender-mcp).
 
-## 4. Report the outcome
+Done when `missing` holds at most `api_key` and `uv` (or `mcp_server` with its reason reported), and each `actions` line is recorded.
 
-State the installed versions, connection route, settings changed, and checks actually completed. Give useful folder locations without secrets. For an update, report the loaded version after installation, not just the download's name.
+## 3. Connect the host to the Blender MCP
 
-For an ongoing asset/scene task, also save a short setup report in its local run folder: checks, versions, timestamps, exact non-secret errors and unresolved items. Do not rely on chat alone for cache or connection diagnostics. A cache symptom needs a reproducible request and outcome; an old summary without evidence is not a confirmed add-on defect.
+When `mcp_server.present` is true, register the server in `mcp_server.command` with the host you are running in, under the name `blender`, as [connect the host](references/connect-agent.md) shows. It needs `uv`; if `uv` is missing, ask before installing it. With nobody to answer, skip this step and report the command for the user to add.
 
-If desktop setup succeeded but the assistant cannot connect, report those as separate outcomes. If a live-library check is inconclusive, say so and name the next check. Finish with any specific user action still required; otherwise hand back a ready setup without creating geometry, importing assets, or running generation.
+The host loads new tools only in a new session or after a restart. Carry on with the key meanwhile; the Blender MCP check happens in [Verify and report](#5-verify-and-report).
+
+Done when the host's server list shows `blender` with that command, or the report names the step left to the user.
+
+## 4. Get the API key
+
+1. Start Blender on the Marso preferences as a detached process, without `--background`, so the shell returns: `<blender> --python <skill>/scripts/setup_blender.py -- open-prefs` (on Windows through `Start-Process`; elsewhere end the line with ` &`). Blender opens with Preferences showing the Marso add-on, and its MCP and Control Server start by themselves.
+2. Give the user the steps in [API key](references/api-key.md): create or sign in to a marso.app account, create a key, paste it into **API Key**, save the preferences, then click **Connect** under **Agent Connection**. End with: "Say **next** when the key is in."
+3. Stop and wait. With nobody to answer, finish the report with "API key: waiting for the user" and stop.
+4. If the user pastes a key into the chat, do not store or repeat it. Ask them to paste it into Blender instead, and to delete that key and make a new one if the chat is shared.
+
+Done when the user says the key is in, or the report says the key is awaited.
+
+## 5. Verify and report
+
+1. Run `verify` (Blender may stay open; it only reads the saved preferences). It adds `api_key`: `valid`, `refused`, `offline`, `unreachable` or `no_key`. Only `valid` passes. For `no_key`, the key was not saved: ask the user to use **Save Preferences** and say next again. For `refused`, see [API key](references/api-key.md). With nobody to answer, report the `api_key` status and stop.
+2. When the host has the Blender MCP tools, read the scene's name and Blender version through them, to prove they reach this Blender. Then, through an authorised Blender Python tool, find the enabled Marso module in `bpy.context.preferences.addons` (it may be `bl_ext.<repository>.marso`; do not assume `import marso`). Import its `bridge.commands`, read `all_commands()` and the command's `describe()` schema, then call `execute(name, params)`: run `get_configuration` and check `online_access`, `api_key_set` and `storage_configured`.
+3. When the tools are not there yet, tell the user to start a new session (or restart the host) and say "check my Marso setup"; this skill then repeats [Check](#1-check-what-is-there) and this step.
+4. Report:
+   - the Blender, Marso and Blender MCP versions, and each change made;
+   - the folders, and where the Blender MCP server is;
+   - the key status (never the key), and whether the Blender MCP reached Blender;
+   - the Agent Connection state, from the add-on panel's **Agents connected** line;
+   - what the user still has to do. Note that the Control Server has no token, so any program on this computer can control Blender; the user can set one with the regenerate button next to **Token** in the add-on's preferences.
+
+When setup runs as part of an asset or scene task, also save this report as `setup-report.md` in the task's run folder.
+
+Done when `verify` reports `ready` true and the Blender MCP reached this Blender, or the report names each step still open and who does it.
+
+## Update or repair
+
+- **Update the add-on:** follow [updates](references/updates.md), then run [Verify and report](#5-verify-and-report).
+- **A fault:** read [troubleshooting](references/troubleshooting.md). Run `check` first; it names what is wrong without changing anything.
+- **A settings question or the Studio project for a task:** see [configuration](references/configuration.md).
+
+Done when the fault or update is resolved and verified, or the report names the exact remaining blocker.
+
+## Worked example: a new Windows PC, from Claude Code
+
+1. The user types `/marso-blender-setup`. `where blender` finds nothing; `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe` exists. No Blender window is open.
+2. `check` reports `missing`: `online_access`, `marso_addon`, `mcp_addon`, `mcp_server`. The agent says it will download the Marso add-on and Blender Lab's MCP, then runs `apply`.
+3. The new report lists ten actions and `missing: ["api_key"]`. The folders are `C:\Users\<user>\Documents\Marso\Cache` and `...\Downloads`.
+4. `uv --version` answers. The agent runs `claude mcp add --scope user blender -- uv --directory C:\Users\<user>\blender_mcp\mcp run blender-mcp`, and `claude mcp list` shows `blender`.
+5. It starts Blender with `open-prefs`, gives the marso.app steps, and ends "Say next when the key is in." The user pastes the key into Blender, saves the preferences and types "next".
+6. `verify` reports `api_key: valid` and `ready: true`. The host has no Blender tools yet, so the agent asks the user to start a new session and say "check my Marso setup".
+7. In the new session, the Blender MCP returns the scene name and `get_configuration` shows `api_key_set: true`. The report lists versions, folders, the token note, and nothing left to do.
+
+## Common mistakes
+
+- Asking for the API key in chat, or storing one pasted there: the user pastes it into Blender's **API Key** field.
+- Running `apply` with Blender open: ask the user to save and close Blender first.
+- Replacing folders, a key or an endpoint the user already set: `apply` fills only empty settings; keep it that way.
+- Installing Marso again when a copy is only disabled, or enabling two copies: `check` shows every copy; enable the one there.
+- Calling setup finished on a stored key: only `verify` reporting `valid` proves it.
+- Waiting for the host restart before the key: carry on, and check the Blender MCP in the next session.
+- Generating or importing an asset to test the setup: `verify` and `get_configuration` spend nothing.

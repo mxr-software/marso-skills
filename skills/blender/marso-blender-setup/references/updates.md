@@ -9,7 +9,7 @@ Read the loaded Marso and Blender versions. With **Allow Online Access** on, the
 1. Let active jobs finish and save the scene. Preserve storage and connection settings.
 2. Press **Update to X**. It asks first, downloads the new version and has Blender install it over the current copy. Blender stays open, the Marso panels reload, and the API key, paths and other settings are kept. It is refused while a job is running. It works for a copy installed from the repository and for one installed from a ZIP.
 3. Without that button, refresh the Marso repository in **Preferences → Get Extensions** and apply the update there, or install a downloaded official ZIP with **Install from Disk**.
-4. Verify the loaded version and repeat [configuration verification](configuration.md#verification).
+4. Verify the loaded version, then run `check` and `verify` (the skill's Verify and report step).
 
 If installation fails, preserve the existing installation and report the error. Reinstall a previously working compatible official package only when recovery is needed and supported; do not delete user data or upgrade Blender itself merely to bypass an incompatibility.
 

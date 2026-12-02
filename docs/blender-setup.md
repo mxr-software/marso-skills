@@ -12,9 +12,22 @@ There are three pieces:
 
 Every Marso skill works through these two Blender components. Installing skills does not install either of them. A web chat also needs a supported route to your computer before it can control local Blender.
 
+## The quick way: let the setup skill do it
+
+Install Blender 5.2 or later, close it, and type `/marso-blender-setup` (`/marso:marso-blender-setup` with the Claude Code plugin, `$marso-blender-setup` in Codex), or ask "Set up Blender for Marso." Your assistant needs to be able to run shell commands. It:
+
+1. checks what is already installed and keeps everything you have set;
+2. installs the Marso add-on from its extension repository and Blender Lab's Blender MCP add-on, and turns on **Allow Online Access** and the Blender MCP's **Auto Start**;
+3. sets the add-on's **Cache Path** and **Downloads Path** to `Documents/Marso/Cache` and `Documents/Marso/Downloads` if they are empty, and turns on **Connect to Marso Agents**, **Allow Control Server** and **Start With Blender**;
+4. downloads the Blender MCP server to a `blender_mcp` folder in your home folder and adds it to your assistant (it needs [uv](https://docs.astral.sh/uv/));
+5. opens Blender at the Marso preferences and asks you for one thing: create an API key at [marso.app/dashboard/api-keys](https://marso.app/dashboard/api-keys) (sign up there if you have no account), paste it into **API Key**, choose **Save Preferences** from the ☰ menu, and say **next**;
+6. checks that Marso accepts the key, and that it can reach Blender once you start a new session.
+
+It never asks for the key in chat and never generates anything. The rest of this page is the same setup by hand.
+
 ## 1. Install the Marso add-on
 
-1. Use **Blender 5.2 or later**. This guide was checked against **Marso 1.21.2**.
+1. Use **Blender 5.2 or later**. This guide was checked against **Marso 1.22.1** and Blender Lab's Blender MCP **1.0.3**.
 2. In Blender, open **Edit → Preferences → System** and enable **Allow Online Access**.
 3. Open **Get Extensions**, open its repository menu and choose **Add Remote Repository**.
 4. Paste `https://marso.app/plugins/blender/repo/index.json`, leave **Access Token** empty and add the repository.
@@ -73,7 +86,7 @@ A successful check establishes:
 - The library loads, including a valid empty library for a new account.
 - The commands needed for the chosen workflow are available in the loaded add-on.
 
-**Do not turn on every connection switch.** The add-on's **Connect to Marso Agents** and **Allow Control Server** are separate features for other integrations. The skills need neither: the official Blender MCP calls the add-on inside Blender.
+**The add-on's connection switches.** Setup turns on **Connect to Marso Agents**, **Allow Control Server** and **Start With Blender** (under **Advanced** in the add-on's preferences), so your other tools can reach Blender too. The skills themselves always work through the official Blender MCP. The Control Server has no token by default, so any program on this computer can control Blender; set one with the button next to **Token** if that matters to you.
 
 ## 4. Choose where the work belongs
 

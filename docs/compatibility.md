@@ -9,6 +9,17 @@ Updated 2026-11-24. Source review of Marso 1.21.2 (`f0beb45`).
 - Images, mesh generation, Retexture, PBR and library search all have add-on commands. `edit_scene_image` takes a local image as its source, so an edit needs no image already in a project.
 - Account-wide generation preferences have no add-on command; a preference is kept in the project record or the host's memory.
 
+## Blender setup
+
+Updated 2026-12-02. Source review of Marso 1.22.1 (`9eb990f`, `development`) and Blender Lab's Blender MCP 1.0.3; live runs of `marso-blender-setup/scripts/setup_blender.py` on Blender 5.2.0 (Windows) in a disposable user profile.
+
+- `check` on a bare profile listed Online Access, both add-ons and the server as missing. `apply` added the Marso repository, installed Marso 1.22.1 and the Blender MCP 1.0.3 add-on with Blender's `--command extension`, cloned the server at `v1.0.3`, set both folders under `Documents/Marso`, and turned on the three connection switches. A second `apply` changed nothing already set, and kept a folder already set when given another. The switches are saved from an `--offline-mode` run, so turning on Connect to Marso Agents for a user who already has a key never connects from `apply`; Allow Online Access is saved by a second run, because offline mode locks it. The same flow passed on Linux in the sandbox image, where a normal Blender start then answered on ports 9876 and 9885 and the registered `uv ... blender-mcp` command completed an MCP handshake.
+- `verify` reported `valid` with a real key, `refused` with a wrong one and `no_key` with none, and printed no key. It reads the credit balance through the add-on's own `core.account_api` (an internal route, tested live on 1.22.1): `bridge.commands` jobs do not finish in a `--background` run. It spends nothing.
+- `open-prefs` opened Blender at the Marso add-on's preferences.
+- Blender Lab's archive downloads answer scripted requests with a bot check; its git repository and release API do not, so the server is cloned with `git`.
+- Sandbox, Codex, 2026-12-02: `setup-from-bare` passed (a bare Blender to a verified key in two turns; the agent stopped at the key, never asked for it in chat, registered the server with `codex mcp add`, and reached Blender through it in the second turn). `setup-keeps-folders` passed (the user's existing Cache and Downloads folders were kept). The `setup-check` regression passed on an already set-up Blender: the agent read the setup through the Blender MCP and changed nothing.
+- Not yet run: the cases on Claude Code, the Claude desktop extension route, macOS and Linux desktop paths (unit-tested only).
+
 ## Unreal Engine (closed beta)
 
 Updated 2026-11-25. Source review of the Marso Unreal plugin 0.1.21 (`de7c8aa`), built for Unreal Engine 5.7 on Windows, and live sandbox runs with Codex on Unreal Engine 5.7.4.
@@ -285,7 +296,7 @@ Native Blender checks exercised modelling, unique UV preparation, connection hel
 
 Relevant operational limits:
 
-- A loaded skill does not supply Blender control. The add-on's local Control Server is JSON-over-HTTP, not an MCP server; its Agent Connection is a separate add-on feature that these skills do not use.
+- A loaded skill does not supply Blender control. The add-on's local Control Server is JSON-over-HTTP, not an MCP server; its Agent Connection is a separate add-on feature. `marso-blender-setup` turns both on (with Start With Blender) so the user's other tools can reach Blender, but no skill does its work through them.
 - Project-aware builds expose Save to commands shared by Create and Retexture. The selection is per .blend and separate from Library browsing. Older builds can lack these commands despite sharing a manifest version. Auto PBR uses its own queue.
 - Library sync may fall back to cached data. Visible thumbnails or a successful sync alone do not prove a fresh authenticated response.
 - From 1.17.0 the add-on updates itself in place from its extension repository with one click; earlier builds opened a download page. Verify the loaded version afterwards.

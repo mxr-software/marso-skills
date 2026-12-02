@@ -4,9 +4,9 @@ Marso skills are publicly available for anyone to install and use. [Install the 
 
 ## Connect once, then describe what to build
 
-Start with: "Use marso-blender-setup to check my Blender connection and configure the Marso add-on."
+Start with `/marso-blender-setup` (`/marso:marso-blender-setup` with the Claude Code plugin, `$marso-blender-setup` in Codex), or ask: "Set up Blender for Marso."
 
-The assistant checks Blender access, the add-on and account configuration, and the appropriate Marso Studio project. It should explain any missing prerequisite and how to resolve it. Enter credentials in the add-on rather than in chat. Setup itself does not generate assets.
+The assistant installs the Marso add-on and the official Blender MCP, configures them, and connects itself to Blender. It then asks you to create an API key on marso.app and paste it into Blender; say **next** when it is in. Enter the key in Blender, never in chat. Setup itself does not generate assets.
 
 Then give the assistant your brief, for example:
 

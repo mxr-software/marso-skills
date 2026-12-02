@@ -41,17 +41,19 @@ Discover support from the loaded add-on, not only its version string. If project
 
 ## Connection settings
 
-| Route | Required settings | What it enables |
+| Setting | What it does | Setup behaviour |
 | --- | --- | --- |
-| Official Blender MCP + Marso add-on (the route these skills use) | Working official MCP connection and the required Marso settings above. | Blender control; Marso operations through the add-on's commands. Neither add-on feature below is needed for it. |
-| Add-on feature: local Control Server | **Allow Control Server**, a generated token, an available loopback port, and a running server; configure a compatible local caller. | JSON-over-HTTP command access for the user's own local tools. This server is not itself an MCP endpoint. Enable only if the user's integration uses it. |
-| Add-on feature: Agent Connection | **Connect to Marso Agents** in the add-on preferences, using the same Marso account. | Blender connects out to Marso so an agent that Marso runs can reach this session with a limited set of commands. These skills do not use it; leave it as the user has set it. |
+| Blender MCP (Blender Lab's add-on and server) | The route every skill uses: the host controls Blender, and Marso runs through the add-on's commands. | Installed, Auto Start on, registered with the host. |
+| **Allow Control Server** with **Start With Blender** | A local JSON-over-HTTP command server for the user's own tools, on `127.0.0.1`, port 9885 by default. It is not an MCP server. | Both turned on. Port and token are left as the user has them. |
+| **Connect to Marso Agents** (Agent Connection) | Blender connects out to Marso, with the same API key, so an agent Marso runs can reach this session with a limited set of commands. | Turned on. It connects when Blender starts, or when the user clicks **Connect** under **Agent Connection**, once a key is stored and Online Access is on. `apply` never connects it. |
 
-Scene-image generation/editing in supporting builds requires local control; Agent Connection exposes only scene-image options/results. Discover both the command schema and permission on the actual route. A read-only catalog entry is not proof of mutation access.
+Turning **Allow Control Server** on does not start the server in the open session; **Start With Blender** starts it on the next launch, and the panel's **Start** button starts it now. For local HTTP access, read the actual port and schema from `/ping` and `/capabilities`, and keep a generated token in the client's credential mechanism. With no token, any program on this computer can control Blender: say so in the report.
 
-For local HTTP access, read the actual configured port and schema from `/ping` and `/capabilities`; the inspected default port is 9885. Keep the generated token in the client's credential mechanism. **Allow Control Server** and **Start With Blender** are separate from starting the server now.
+With Agent Connection on, one Blender session per Marso account is connected at a time; connecting another replaces the first. That connection refuses credential, endpoint and folder changes, and scene-image generation or editing: it exposes only `scene_image_options` and `scene_image_result`. Direct the user to Blender's preferences for those settings; do not route around a refusal.
 
-With Agent Connection on, one Blender session per Marso account is connected at a time in the inspected implementation; connecting another replaces the first. Verify the returned session label. That interface deliberately disallows credential, endpoint, and folder configuration. Direct the user to preferences for these changes; do not route around a refusal.
+## Readiness check inside another task
+
+When another skill sends a working session here only to confirm it is ready, keep it short: the loaded commands, Online Access, key presence, usable folders and the task's destination. A successful project-list request also proves live access. Reuse valid evidence from the same session; skip update checks, a full library download and the install steps unless setup, an update, a fault or real library use needs them. A new session, changed settings or a connection failure makes earlier evidence stale.
 
 ## Using the add-on's command interface
 

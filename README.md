@@ -278,9 +278,16 @@ Marso work in Blender needs both of these (for Unreal Engine, see [Unreal Engine
 
 **Claude web/desktop:** installing the Marso plugin loads the skills, but does not by itself connect to Blender. The skills need a client or session that can use Blender MCP. Check the [client-specific installation guide](docs/installation.md) and [Blender connection guide](docs/blender-setup.md) before starting.
 
-[Follow the setup guide](docs/blender-setup.md), then ask:
+With Blender 5.2 or later installed and closed, start the setup skill:
 
-> Use marso-blender-setup to check my Blender connection, Marso account, storage folders and library without generating anything. Tell me what is ready and what is missing.
+| Client | Type |
+| --- | --- |
+| Claude Code, with the Marso plugin | `/marso:marso-blender-setup` |
+| Claude Code, standalone skills | `/marso-blender-setup` |
+| Codex | `$marso-blender-setup` |
+| Any other assistant | "Set up Blender for Marso." |
+
+The assistant installs the Marso add-on and the official Blender MCP, turns on Online Access, sets the add-on's folders and connection switches, and connects itself to Blender. You do one thing: create an API key at [marso.app](https://marso.app/dashboard/api-keys), paste it into Blender when asked, and say **next**. Setup never generates anything. [What it changes →](docs/blender-setup.md)
 
 ### 3. Make something—and understand it
 
@@ -352,7 +359,7 @@ Rerun the skills installation command with the same agent and scope, or update t
 
 | Skill | What it does |
 | --- | --- |
-| [marso-blender-setup](skills/blender/marso-blender-setup/SKILL.md) | Install, configure, update and troubleshoot the Marso connection. |
+| [marso-blender-setup](skills/blender/marso-blender-setup/SKILL.md) | Set up Blender for Marso in one go (add-on, Blender MCP, settings, API key), then update and troubleshoot it. |
 | [marso-blender-asset](skills/blender/marso-blender-asset/SKILL.md) | Model editable all-quad assets from briefs, dimensions and images. |
 | [marso-blender-reference](skills/blender/marso-blender-reference/SKILL.md) | Find reference images and compare a model's shape against them side by side. |
 | [marso-blender-uv](skills/blender/marso-blender-uv/SKILL.md) | Unwrap a model into one checked, shared UV atlas with checker and stretch review. |
