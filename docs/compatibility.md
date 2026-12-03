@@ -52,6 +52,17 @@ Updated 2026-11-25. Source review of Marso 1.21.0 (`641adb7`) through 1.21.2 (`f
 - The smallest polygon option for that generation was about 30,000. Instancing keeps that cost to one mesh in Blender; a lighter master for a game target is not covered.
 - The placement list states `handedness` and carries each master's `pbr_asset_id` and `asset_yaw_deg` once recorded. In 1.21.2 the generation and Retexture job results give `pbr_asset_id`, a batched Retexture gives it in its `pbr` stage outputs, and `import_assets` gives the same ID as `asset_id`. A Retexture of an unchanged Marso mesh branches from the stored mesh, so its asset lacks the turn and scale on the Blender object; an uploaded single mesh keeps both. Read from source; no live run has recorded the IDs yet.
 
+## Condition images only when the look needs them
+
+Updated 2026-12-03. Source review of Marso 1.22.5 (`f1e8f2a`); not yet run live.
+
+- New Texture now runs Retexture straight into PBR with no condition image by default: a batch item with `review: []`, which is the add-on's default for a `retexture` item. PBR runs on every New Texture.
+- The paint is held (`review: ["edit"]`) and a condition image made only for bare or polished metal, chrome, glass, high gloss, two finishes of one colour, close-up or hero use, kit parts, or when the user asks. A missed finish on the applied material gets one conditioned `pbr_generate` run, which uploads the applied base colour as a new PBR source (`services/pbr.py`), so its lineage starts there.
+- The add-on's `batch_submit` description asks for `"edit"` on New Texture items and `review: []` only when the user waived the checks. The skill overrides that by look; the add-on text should be brought in line.
+- `Retexture quality warning` notes (partial results, seams, skipped views) are recorded in one line; they start no extra renders or reruns. Review is one lit preview, with a second angle only for a region the first cannot show.
+- The add-on applies finished batch maps on Blender's main thread, so the skill renders nothing while maps are applying and reads `batch_status` every 15 seconds once items reach PBR.
+- Sandbox `marso_lineage` takes `condition: "none"` for matte cases (armchair, dining chair, sofa), where a condition image fails the check.
+
 ## Many objects and several meshes
 
 Updated 2026-11-25. Source review of Marso 1.21.2 (`f0beb45`) and 1.22.0 (`a5ff387`), and the request traces of recorded sandbox runs. The new routes have not been run live yet.

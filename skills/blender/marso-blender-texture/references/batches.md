@@ -2,7 +2,7 @@
 
 For a finished scene, texture visible furniture and props within the agreed scope, then provide lightweight review images. Final presentation renders are on request. A geometry-only or layout-only request does not authorize expanding the job to texturing. Newly modelled or substantially remodelled geometry still needs the user's model approval before Retexture; review a coherent batch together rather than interrupting for each minor part. If the task states no approval or waiver and nobody can answer, submit only targets already approved and report the rest as pending.
 
-Every Retexture item states its `mode` and `workflow="multiview"`; an omitted mode defaults to Edit. From Marso 1.22.0 a New Texture item (`mode="blank"`) goes in a batch with `review: ["edit"]`, and the paint's approval carries the condition image for its PBR; the conditioned PBR reference has that route. On an earlier add-on a batch item takes no condition image, so New Texture runs the staged route there.
+Every Retexture item states its `mode` and `workflow="multiview"`; an omitted mode defaults to Edit. From Marso 1.22.0 a New Texture item (`mode="blank"`) goes in a batch too. With `review: []` it runs straight into PBR. With `review: ["edit"]` the paint's approval carries a condition image, for the looks the conditioned PBR reference names. On an earlier add-on a batch item takes no condition image: a New Texture that needs one runs the staged route, and one that needs none runs the combined `retexture` with `condition_image_path: ""`.
 
 ## Preserve and resume
 
@@ -81,14 +81,9 @@ Follow observed service rejections as well as installed schemas. If a response e
 - Recheck shared-material users before propagating a finished master to instances. Preserve alternatives and independent styles.
 - Retain warnings and disclose remaining visible defects. Do not count an uninspected or failed material as complete.
 
-Quality warnings identify checks to perform; they neither prove failure nor certify unflagged results:
+Quality warnings (`Retexture quality warning`: a partial result, visible seams, views that could not be edited) are notes, not tasks. Record each in the run record and in the handoff in one line. Look further only when the lit preview already shows the problem: an unchanged or blank region, a seam or a colour crossing into its neighbour. A warning alone starts no extra renders, angles or lighting set-ups, and no rerun.
 
-| Returned warning | Targeted inspection |
-| --- | --- |
-| Visible seams | Inspect atlas boundaries and adjacent surfaces under neutral light, at delivery distance and close range. Check colour/roughness discontinuities and stretches; a room-wide image may hide them. |
-| Some views could not be edited | Inspect backs, undersides, recesses and other exposed regions for unchanged, blank or inconsistent appearance. Do not assume which view failed unless the result says. |
-
-For every result, including one without warnings, verify intended part colours, wear strength, glass and protected features against the brief. Record the views actually checked and any inaccessible/unreviewed regions. Accept a warned result only when inspection supports its intended use, retaining the warning and limitations. Retry only for a visible, relevant defect with a diagnosed correction and within existing retry authorization; do not automatically rerun every warning or silently discard it. Geometry/UV changes return to preparation and correspondence checks; appearance retries branch from the preserved baseline.
+For every result, check the requested part colours, wear strength, glass and protected features against the brief in the lit preview. Retry only for a visible, relevant defect with a diagnosed correction and within existing retry authorization. Geometry/UV changes return to preparation and correspondence checks; appearance retries branch from the preserved baseline.
 
 ## Lightweight reviews
 

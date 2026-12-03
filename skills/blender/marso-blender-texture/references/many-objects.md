@@ -27,16 +27,16 @@ A pilot is a batch of its own, sent first. While it runs, do the local work list
 
 When the installed `batch_review` takes `condition_image_asset_id`, send all the targets in one `batch_submit`, as the conditioned PBR reference describes for a single item:
 
-1. One `retexture` item for each target, each with `mode: "blank"` and `review: ["edit"]`. A variant is its own item on the source object, with `result: "new_object"` and a `name`.
+1. One `retexture` item for each target, each with `mode: "blank"`. Give `review: ["edit"]` to a target whose look needs a condition image (the conditioned PBR reference lists those looks) and to every part of a kit; give the others `review: []`, which runs straight into PBR. One batch can mix both. A variant is its own item on the source object, with `result: "new_object"` and a `name`.
 2. The add-on prepares, submits and follows every item itself. Leave those targets to it: add no `retexture`, PBR or preparation call for them.
-3. Read `batch_status` about every 30 to 60 seconds. At each read, serve every item in `needs_review`:
+3. Read `batch_status` about every 30 seconds, and every 15 seconds once items reach PBR. At each read, serve every item in `needs_review`:
    - bring its paint into Blender and accept it, or reject it;
-   - capture it unlit and start its `edit_scene_image`. Start one for every accepted paint in this read before other work; these run side by side.
-4. As each condition image lands, answer its item with `batch_review`, carrying `condition_image_asset_id`. One call can carry several decisions.
-5. The add-on runs each PBR and applies each material. Inspect every applied target under changed lighting.
+   - when its look needs a condition image, capture it unlit and start its `edit_scene_image`. Start one for every such paint in this read before other work; these run side by side.
+4. Answer each held item with `batch_review`: with `condition_image_asset_id` as its condition image lands, or with no image when it needs none. One call can carry several decisions.
+5. The add-on runs each PBR and applies each material. Inspect every applied target in one lit preview.
 6. A rejected target is repaired alone and sent again as a new item; the others continue.
 
-For a kit, hold the approvals until every paint has landed and been compared, then approve them in one `batch_review` call.
+For a kit, hold the approvals until every paint has landed and been compared, then approve them in one `batch_review` call, with condition images only when the kit's look needs them.
 
 ## On an earlier add-on: the staged route, stage by stage
 
@@ -49,6 +49,7 @@ For a kit, hold the approvals until every paint has landed and been compared, th
 ## Between checks
 
 - Return from each status read at once. A wait loop or a sleep on Blender's main thread blocks the other stages.
+- Render nothing while an item is applying its maps: the add-on applies them on Blender's main thread, so a long render delays every finished PBR.
 - Report progress when a status changes, not at every read.
 - If a read times out, read the run record and try again. A timeout is not a failed run and not a reason to resubmit, and never a reason to patch the add-on: an item it cannot collect stays pending.
 - A submission can time out while Marso still accepts it. On the batch route the add-on recovers it: from 1.22.1 it sends the same submission again under its idempotency key, so Marso returns the first run and charges once. Wait for the item rather than submitting a new one; a held item's `batch_control retry` is the same submission again. On the staged route, read the node for an `execution_id` before sending again.

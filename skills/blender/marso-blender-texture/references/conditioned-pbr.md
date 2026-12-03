@@ -1,12 +1,28 @@
 # Condition PBR on the new paint
 
-PBR prediction uses visual cues about how the object reacts to light. New Texture paint is unlit, so the default after New Texture is to condition PBR on a lit image of that paint. A mesh generated from an image is different: its source image supplies the condition automatically.
+PBR prediction uses visual cues about how the object reacts to light. New Texture paint is unlit, so for some looks PBR needs a lit image of that paint as its condition. A mesh generated from an image is different: its source image supplies the condition automatically.
 
-Contents: [Sequence](#sequence) · [Batch route](#batch-route-marso-1220-and-later) · [Bring the paint into Blender](#bring-the-paint-into-blender) · [Accept the paint](#accept-the-paint-before-conditioning) · [Make the condition](#make-the-condition) · [Lineage](#lineage-and-what-studio-shows) · [Staged route](#staged-route-for-earlier-add-ons)
+PBR runs on every New Texture. The condition image is the optional extra: it costs a capture, an Image Edit job and a hold on the paint, so make one only when the look needs it.
+
+Contents: [When to make a condition image](#when-to-make-a-condition-image) · [Sequence](#sequence) · [Batch route](#batch-route-marso-1220-and-later) · [Bring the paint into Blender](#bring-the-paint-into-blender) · [Accept the paint](#accept-the-paint-before-conditioning) · [Make the condition](#make-the-condition) · [Lineage](#lineage-and-what-studio-shows) · [Staged route](#staged-route-for-earlier-add-ons)
+
+## When to make a condition image
+
+Make one when any of these holds:
+
+- the brief names bare or polished metal, chrome, glass, a mirror finish, or a high-gloss lacquer or plastic;
+- two finishes share a colour and differ mainly in sheen, such as a black steel slide on a matte black polymer frame;
+- the asset is for close-ups or a hero shot;
+- the target is a kit part, whose paints are compared before any PBR;
+- the user asks for it.
+
+Otherwise run Retexture and PBR in one pass, with no condition image: matte and mid-sheen finishes whose colours already tell them apart, such as wood, fabric, leather, stone, concrete, rubber, matte paint or plastic, and rust or weathering. On a batch that is an item with `review: []`; on the `retexture` command, pass `condition_image_path: ""`.
+
+Sometimes the applied material misses a finish: metal reads as paint, or gloss reads matte. Then make a condition from the applied look once ([Make the condition](#make-the-condition)) and run `pbr_generate` on the target with its `condition_image_asset_id`. That command exports the target's current base colour and uploads it as a new PBR source, so the result descends from that upload, not from the Retexture node: record it so. Use it on a single-mesh target only. A precise-artwork look still holds its paint for an unlit check ([batch route](#batch-route-marso-1220-and-later)); approve it with no condition image when the finishes need none.
 
 ## Sequence
 
-Run this without being asked whenever New Texture is followed by PBR. An asset you modelled has no existing look: Edit Texture over a bake of your own stand-in colours is still New Texture here.
+Run this without being asked whenever [a condition image is needed](#when-to-make-a-condition-image). An asset you modelled has no existing look: Edit Texture over a bake of your own stand-in colours is still New Texture here.
 
 1. Retexture alone with `mode="blank"` and `workflow="multiview"`. The combined `retexture` command starts PBR with no pause, so use the [batch route](#batch-route-marso-1220-and-later), or the [staged route](#staged-route-for-earlier-add-ons) on an earlier add-on.
 2. [Bring the paint into Blender](#bring-the-paint-into-blender) and accept it: inspect the unlit result for every requested material region.
@@ -23,7 +39,7 @@ If the user supplied a real photograph of the same object and finish (cleaned if
 From Marso for Blender 1.22.0 a batch runs the whole sequence through exposed commands, for one target or for many. Read the `batch_review` schema with `describe()`: when a decision takes `condition_image_asset_id`, use this route.
 
 1. Save the .blend file to the path it will keep. Then send one `retexture` item for each target with `batch_submit`: `object_name`, `prompt`, `mode: "blank"`, `workflow: "multiview"`, `enhance: ""`, `reference_path: ""`, `auto_uv: false` and `review: ["edit"]`. The add-on prepares, uploads and submits every item itself.
-2. Read `batch_status` in short calls about every 30 to 60 seconds. An item whose paint is ready appears in `needs_review`. Read it with `batch_item`, or every item at once with `batch_items`: its `edit` outputs give `review_file`, the painted mesh saved as a GLB.
+2. Read `batch_status` in short calls about every 30 seconds, and every 15 seconds once an item reaches PBR. An item whose paint is ready appears in `needs_review`. Read it with `batch_item`, or every item at once with `batch_items`: its `edit` outputs give `review_file`, the painted mesh saved as a GLB.
 3. Bring that paint into Blender and accept it, as the next two sections say.
 4. Capture it unlit to a PNG file. Make the condition image with `edit_scene_image`: `source: {"image_path": "<the capture>"}`, the two-sentence prompt and a new `request_id`. Follow its job with `get_job`; the result gives `image_asset_id`.
 5. Answer the item with `batch_review`: `decision: "approve"` and `condition_image_asset_id`. The add-on runs PBR with that image and applies the maps to the target.

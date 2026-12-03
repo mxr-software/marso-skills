@@ -40,7 +40,7 @@ Keep repeated geometry sharing separate from texture budgeting: multiple PBR sta
 
 ## Deliver and verify
 
-- Inspect State 0, 0.5 and 1 from useful views under changed lighting; endpoints should match their saved standalone materials. Check normal response and material boundaries, not just colour.
+- Inspect State 0, 0.5 and 1 in a lit preview, from a second view only where a state shows something the first cannot; endpoints should match their saved standalone materials. Check normal response and material boundaries, not just colour.
 - For a mask, test black, white and a visible boundary. Explain whether the control means amount or coverage.
 - Test two shared-mesh objects: changing one independent controller must leave the other unchanged. Confirm the mesh remains shared and its geometry/UVs unchanged.
 - Save and reopen the `.blend`, verifying image dependencies, driver targets, default state and any keyframes. Keep the endpoint material sets recoverable.

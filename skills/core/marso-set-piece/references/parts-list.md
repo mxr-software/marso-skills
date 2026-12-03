@@ -68,7 +68,7 @@
 - `instance`: modelled once, textured once for each variant, then repeated.
 - `generate`: one reference image and one mesh generation. The mesh arrives in its first variant's look, so list the most typical look first. Each further variant is one New Texture on that same mesh.
 
-`check` prints these as `jobs`: `reference_images`, `mesh_generations` and `retextures`. Every modelled or instanced part needs one Retexture for each variant. Every generated part needs one fewer than its variants. Each Retexture is a New Texture, followed by one image edit for its condition image and one PBR run, so the Marso work is three jobs for each Retexture counted. The jobs of one kind are sent together, so the count sets the cost, not the waiting.
+`check` prints these as `jobs`: `reference_images`, `mesh_generations` and `retextures`. Every modelled or instanced part needs one Retexture for each variant. Every generated part needs one fewer than its variants. Each Retexture is a New Texture followed by one PBR run: two jobs for each Retexture counted, or three when its look needs a condition image (metal, glass, high gloss and the other looks `marso-blender-texture` names). The jobs of one kind are sent together, so the count sets the cost, not the waiting.
 
 ## Writing a look
 
