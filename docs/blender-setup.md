@@ -14,9 +14,9 @@ Every Marso skill works through these two Blender components. Installing skills 
 
 ## The quick way: let the setup skill do it
 
-Install Blender 5.2 or later, close it, and type `/marso-blender-setup` (`/marso:marso-blender-setup` with the Claude Code plugin, `$marso-blender-setup` in Codex), or ask "Set up Blender for Marso." Your assistant needs to be able to run shell commands. It:
+Close Blender if it is open, and type `/marso-blender-setup` (`/marso:marso-blender-setup` with the Claude Code plugin, `$marso-blender-setup` in Codex), or ask "Set up Blender for Marso." Your assistant needs to be able to run shell commands. It:
 
-1. checks what is already installed and keeps everything you have set;
+1. checks what is already installed and keeps everything you have set; if Blender is missing or older than 5.2, it asks, then installs the newest Blender with `winget` on Windows or Homebrew on macOS (on Linux it gives you the download link);
 2. installs the Marso add-on from its extension repository and Blender Lab's Blender MCP add-on, and turns on **Allow Online Access** and the Blender MCP's **Auto Start**;
 3. sets the add-on's **Cache Path** and **Downloads Path** to `Documents/Marso/Cache` and `Documents/Marso/Downloads` if they are empty, and turns on **Connect to Marso Agents**, **Allow Control Server** and **Start With Blender**;
 4. downloads the Blender MCP server to a `blender_mcp` folder in your home folder and adds it to your assistant (it needs [uv](https://docs.astral.sh/uv/));

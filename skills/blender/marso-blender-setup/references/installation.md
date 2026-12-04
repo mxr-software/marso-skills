@@ -10,6 +10,22 @@
 
 Other projects also call themselves "Blender MCP". These skills use Blender Lab's official one: keep a working copy of it, and do not mix one project's add-on with another's server.
 
+## Install Blender
+
+Do this only when no Blender is found, or the newest one is older than 5.2. First tell the user what will happen and wait for a yes: the newest Blender from the Blender Foundation is installed beside any older copy, and nothing of theirs is removed. With nobody to answer, install nothing; report what is needed.
+
+| System | Command | Blender lands in |
+| --- | --- | --- |
+| Windows | `winget install --id BlenderFoundation.Blender --exact --source winget --accept-package-agreements --accept-source-agreements` | `C:\Program Files\Blender Foundation\Blender <version>\blender.exe` |
+| macOS | `brew install --cask blender` | `/Applications/Blender.app/Contents/MacOS/Blender` |
+| Linux | none: give the user the download from `https://www.blender.org/download/` | wherever the user unpacks it |
+
+- On Windows, the installer asks for administrator rights; the user answers that prompt. If `winget` is missing, or the install fails, give the user the download page instead.
+- On macOS without Homebrew, give the download page; do not install Homebrew.
+- Blender is not on the PATH after these installs. Use the path in the table, and run Blender once from the shell with `--version` to confirm 5.2 or later. If the package source offers an older Blender, report it and give the download page.
+
+Then go on with `check` using that executable.
+
 ## What `apply` does
 
 `apply` changes only what `check` reports as missing, in this order:

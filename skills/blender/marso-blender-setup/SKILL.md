@@ -10,6 +10,7 @@ license: Apache-2.0
 
 This skill gets a user's Blender ready for every Marso skill, doing as much as it can itself. It installs and turns on:
 
+- Blender itself, when it is missing or older than 5.2, after the user agrees;
 - the official Blender MCP: its Blender add-on (with Auto Start) and its server, registered with the host;
 - Blender's **Allow Online Access**;
 - the Marso add-on, with its Cache Path and Downloads Path set, and **Connect to Marso Agents**, **Allow Control Server** and **Start With Blender** on.
@@ -31,6 +32,7 @@ It prints one line starting `SETUP_JSON ` with a JSON report: `missing` lists wh
 | Request | Do this | Read first |
 | --- | --- | --- |
 | Set up Blender for Marso, or "connect you to Marso" | All of [Check](#1-check-what-is-there) to [Verify and report](#5-verify-and-report) | [installation](references/installation.md) |
+| Blender is missing or older than 5.2 | [Check](#1-check-what-is-there), step 1 | [install Blender](references/installation.md#install-blender) |
 | Only check a setup | [Check](#1-check-what-is-there), then [Verify and report](#5-verify-and-report) | nothing |
 | The host cannot see Blender | [Connect the host](#3-connect-the-host-to-the-blender-mcp) | [connect the host](references/connect-agent.md) |
 | No API key, or the key is refused | [Get the API key](#4-get-the-api-key) | [API key](references/api-key.md) |
@@ -40,7 +42,7 @@ It prints one line starting `SETUP_JSON ` with a JSON report: `missing` lists wh
 
 ## 1. Check what is there
 
-1. Find the Blender executable. If there is none, or `check` reports Blender older than 5.2, stop: tell the user to install Blender 5.2 or later from blender.org, then run this skill again. This skill does not install Blender.
+1. Find the Blender executable: `blender` on the PATH, else the newest `Blender <version>` folder in the default place. If there is none, or `check` reports Blender older than 5.2, [install Blender](references/installation.md#install-blender) after the user agrees, then use the new executable. With nobody to answer, install nothing: report that Blender 5.2 or later is needed and stop.
 2. Run `check`. Read `missing`, `problems` and the versions.
 3. If `problems` names two copies of an add-on, stop and ask the user which to keep ([troubleshooting](references/troubleshooting.md)). With nobody to answer, report both copies and change nothing.
 4. If `ready` is true, go to [Verify and report](#5-verify-and-report).
@@ -113,6 +115,7 @@ Done when the fault or update is resolved and verified, or the report names the 
 
 ## Common mistakes
 
+- Installing Blender without asking, or with nobody to answer: say what will be installed and wait for a yes.
 - Asking for the API key in chat, or storing one pasted there: the user pastes it into Blender's **API Key** field.
 - Running `apply` with Blender open: ask the user to save and close Blender first.
 - Replacing folders, a key or an endpoint the user already set: `apply` fills only empty settings; keep it that way.
