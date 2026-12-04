@@ -8,6 +8,12 @@ The Marso Unreal plugin runs its own MCP server inside the Unreal editor. Your a
 
 Assets are made in Blender: generation, modelling and Retexture use the Blender skills. Unreal is where they are placed and arranged.
 
+## Without the plugin
+
+One skill works in any Unreal project: `marso-blender-to-unreal` takes one Blender model with its PBR maps into Unreal as a Static Mesh with materials. Its plain route uses Blender's FBX export and Unreal's own Python Editor Script Plugin, so it needs no Marso Unreal plugin. Your agent needs a way to run Python in the Unreal editor; without one, it gives you one line to type into the editor's console.
+
+> Send the lantern in my Blender scene to my Unreal project under /Game/Props, and check how it arrived.
+
 ## Connect
 
 1. Open your project in Unreal Engine 5.7 and press the **Marso** button on the toolbar.

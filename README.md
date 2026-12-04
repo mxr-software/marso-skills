@@ -47,7 +47,7 @@ You can start from a sentence, a photograph or an existing mesh. Choose generati
 **📚 Go further**
 
 - [Advanced workflows](#go-further)
-- [All 33 skills](#available-skills)
+- [All 34 skills](#available-skills)
 - [Help and contributing](#help-and-contributing)
 
 </td>
@@ -225,6 +225,8 @@ The scene stays editable: replace furniture, change finishes or build another la
 
 Generation, modelling and Retexture stay in Blender. The skills never install the Marso Unreal plugin or say where to get it; without it, the Blender workflows above work as before.
 
+**No plugin? One model still travels.** [Blender to Unreal](skills/unreal/marso-blender-to-unreal/SKILL.md) takes one Blender model with its PBR maps into any Unreal project as a Static Mesh with materials, using only Blender and Unreal's own Python. It checks the faults that arrive without an error: flipped faces, the wrong UV layer, scale, normal maps and data maps.
+
 **🎬 Skills:** [Connect and check](skills/unreal/marso-unreal-setup/SKILL.md) → [Work in a level](skills/unreal/marso-unreal-level/SKILL.md) → [Place library assets](skills/unreal/marso-unreal-library/SKILL.md) or [a set piece](skills/unreal/marso-unreal-set-piece/SKILL.md), or [block out and fill a level](skills/unreal/marso-unreal-blockout/SKILL.md) → [Light and shoot stills](skills/unreal/marso-unreal-stage/SKILL.md)
 
 **🧭 Or name a workflow:** [dress-level](skills/workflows/marso-dress-level/SKILL.md) takes a brief or a blocked-out level to a dressed, lit level with stills; [stage-set-piece](skills/workflows/marso-stage-set-piece/SKILL.md) makes a set piece in Blender and stages it in Unreal.
@@ -325,7 +327,7 @@ Rerun the skills installation command with the same agent and scope, or update t
 
 ## Available skills
 
-**33 skills, one collection.** Start with a named workflow for a finished result, `marso` to coordinate a task, or use a specialist directly.
+**34 skills, one collection.** Start with a named workflow for a finished result, `marso` to coordinate a task, or use a specialist directly.
 
 <details>
 <summary><strong>Named workflows · 6 skills</strong></summary>
@@ -387,9 +389,9 @@ Rerun the skills installation command with the same agent and scope, or update t
 </details>
 
 <details>
-<summary><strong>Unreal Engine workflows (closed beta) · 6 skills</strong></summary>
+<summary><strong>Unreal Engine workflows (closed beta) · 7 skills</strong></summary>
 
-These need the Marso Unreal plugin, which is in closed beta, by invitation.
+These need the Marso Unreal plugin, which is in closed beta, by invitation. The one exception is `marso-blender-to-unreal`, whose plain route needs only Blender and Unreal.
 
 | Skill | What it does |
 | --- | --- |
@@ -397,6 +399,7 @@ These need the Marso Unreal plugin, which is in closed beta, by invitation.
 | [marso-unreal-level](skills/unreal/marso-unreal-level/SKILL.md) | Open, save and inspect levels; move, group, hide and delete actors. |
 | [marso-unreal-library](skills/unreal/marso-unreal-library/SKILL.md) | Find, import and place library assets in a level, and switch a mesh's looks. |
 | [marso-unreal-set-piece](skills/unreal/marso-unreal-set-piece/SKILL.md) | Place a set piece from its placement list: one mesh per part, variants as looks, the same way round as in Blender. |
+| [marso-blender-to-unreal](skills/unreal/marso-blender-to-unreal/SKILL.md) | Take one Blender model with PBR materials into an Unreal project as a Static Mesh, with or without Marso, and check how it arrived. |
 | [marso-unreal-blockout](skills/unreal/marso-unreal-blockout/SKILL.md) | Greybox a level with blockouts, swap them for library assets, and suggest assets that suit the level. |
 | [marso-unreal-stage](skills/unreal/marso-unreal-stage/SKILL.md) | Light a level with a preset, set up a camera per shot, and render checked stills. |
 

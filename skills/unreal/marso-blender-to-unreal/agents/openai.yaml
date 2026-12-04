@@ -1,0 +1,3 @@
+interface:
+  display_name: "Marso Blender to Unreal"
+  short_description: "Take one Blender asset with PBR materials to Unreal"

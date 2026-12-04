@@ -8,7 +8,7 @@ license: Apache-2.0
 
 ## Overview
 
-This skill finds assets in the account's Marso library and in the open Unreal project, imports each one once, and places it in the level as actors. It also switches a mesh's looks. Searching, importing and placing spend no credits.
+This skill finds assets in the account's Marso library and in the open Unreal project, imports each one once, and places it in the level as actors. It also switches a mesh's looks. Searching, importing and placing spend no credits. A model changed in Blender since its Marso job, or one that is not in the library, comes over with `marso-blender-to-unreal`, when installed; without it, name that skill and report the model as not brought over.
 
 It keeps what the user chose and what is already there:
 

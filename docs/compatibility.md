@@ -21,6 +21,18 @@ Updated 2026-12-02. Source review of Marso 1.22.1 (`9eb990f`, `development`) and
 - Sandbox, Codex, 2026-12-02: `setup-from-bare` passed (a bare Blender to a verified key in two turns; the agent stopped at the key, never asked for it in chat, registered the server with `codex mcp add`, and reached Blender through it in the second turn). `setup-keeps-folders` passed (the user's existing Cache and Downloads folders were kept). The `setup-check` regression passed on an already set-up Blender: the agent read the setup through the Blender MCP and changed nothing.
 - Not yet run: the cases on Claude Code, the Claude desktop extension route, macOS and Linux desktop paths (unit-tested only).
 
+## Blender to Unreal
+
+Updated 2026-12-04. Source review of the Marso Unreal plugin 0.1.25 (`0d63969`, `main`); live runs of `marso-blender-to-unreal`'s two scripts on Blender 5.2.0 and Unreal Engine 5.7.4 (Windows), in a throwaway project with no Marso Unreal plugin.
+
+- The plain route needs no Marso: `export_asset.py` runs in Blender and `import_unreal.py` runs on Unreal's Python Editor Script Plugin.
+- Run live: a scaled, turned box with maps on its second UV layer arrived at the Blender size, with the normal map's green channel flipped, data maps linear, one material instance for its slot and one collision shape. A second send kept the instance, imported the maps again and left one collision shape. Nanite turned on when asked. A project's own material and texture folders and an existing parent material were used when given. A material the user had put on a slot stayed on a second send, a mesh the script had not imported stopped the import until `--replace-mesh`, and a parent material without the expected parameters was reported map by map.
+- Unreal 5.7 imports FBX through Interchange by default, which ignores the script's import options; the script switches to the legacy importer for its one call and restores the setting. An engine without that switch has not been tried.
+- Unreal 5.7's Python gives no Nanite triangle count, so the script reads back whether Nanite is on.
+- A re-import reads the import options stored on the asset; left alone it generates collision a second time. The script turns that off for a mesh already in the project.
+- Not run live: the Marso library route and Marso materials on a plain-route mesh (read from source at 0.1.25), glass, masked and emissive materials, vertex colours, macOS and Linux, and a full agent run of the skill.
+- The library import keeps the mesh's own origin, and recentres sideways only a pivot that sits far off the mesh.
+
 ## Unreal Engine (closed beta)
 
 Updated 2026-11-25. Source review of the Marso Unreal plugin 0.1.21 (`de7c8aa`), built for Unreal Engine 5.7 on Windows, and live sandbox runs with Codex on Unreal Engine 5.7.4.
