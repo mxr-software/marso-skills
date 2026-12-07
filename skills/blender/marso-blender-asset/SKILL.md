@@ -15,7 +15,7 @@ Honour explicit model-versus-generate intent. For an ambiguous request, structur
 Adjacent work belongs to siblings, each "when installed":
 
 - **References and shape comparison:** `marso-blender-reference`. Without it, see design step 3.
-- **UVs and the shared atlas:** `marso-blender-uv`. Without it, leave the helpers' own charts, list the parts with no `MarsoUV` layer, and report that the shared atlas is not packed.
+- **UVs, texture targets and the atlas:** `marso-blender-uv`. Without it, leave the helpers' own charts, list the parts with no `MarsoUV` layer, and report that the atlas is not packed.
 - **Retexture and PBR:** `marso-blender-texture`. Without it, deliver the untextured model and say so.
 - **Baked colour guide or texture-ready export:** `marso-blender-texture` as well; a colour render is not a baked guide.
 - **Mating component families:** `marso-blender-kit`. One kit collection is not one texture target. Without it, build each component as a part of this asset.
@@ -90,6 +90,8 @@ Done when all four gates pass on the latest revision and its clay, gloss, wirefr
 - Retain useful existing UVs, existing material assignments and accepted corner normals. Do not add duplicate surfaces just to mark colour.
 - Decide exposed interiors and fixed covered contacts from intended use, not from one camera.
 - Model each distinct scene-object master in isolation before repeating it. Same-shape finish variants belong to the texture workflow.
+- Build a piece that repeats with its own detail (wheels, drawers, doors, wagon bows) once, and place the others as linked copies: more objects using the same mesh. One texture then serves them all. Give an occurrence its own mesh when it is mirrored or must look different. Repeated members of one compact frame, such as chair legs and rails, keep their own meshes.
+- Keep loose props, parts that move, and a cover and what it covers as separate objects, never joined into the body. Each becomes its own texture target, so each gets its own Retexture run and its own texture.
 
 ## Finish check
 
@@ -100,7 +102,7 @@ result = finish_check.check(root, "renders/finish", review_dir="renders/review",
                             joints=pairs, render=True)
 ```
 
-One call measures the recorded path, each reference comparison, contacts, topology, density, the triangle budget and the shared atlas. With `render=True` it then renders each review pack that no longer shows the asset, checks both folders and writes `finish.json`. The comparison and atlas are measured when those sibling skills are installed; a missing sibling is listed in `notes`.
+One call measures the recorded path, each reference comparison, contacts, topology, density, the triangle budget and the atlas of each texture target. With `render=True` it then renders each review pack that no longer shows the asset, checks both folders and writes `finish.json`. The comparison and atlas are measured when those sibling skills are installed; a missing sibling is listed in `notes`.
 
 - A review pack is stale when the geometry changed after it was rendered; the UV pack is also stale when the UVs changed. `render=True` renders only stale packs and lists each image it wrote in `rendered`, so a call on an unchanged asset renders nothing.
 - Open every image in `rendered` before the next call, as in [step 4 of the gates](#pass-the-gates-and-render-the-review-pack). Without `render=True`, a stale pack blocks as `review:stale` or `uv:review`.
@@ -117,7 +119,7 @@ Done when the last call returned `pass` or `partial`, the asset has not changed 
 
 ## Hand off
 
-1. Hand a new model to Marso as geometry and UVs only. Prepare the shared atlas with `marso-blender-uv` when installed, before Retexture.
+1. Hand a new model to Marso as geometry and UVs only. Prepare the atlas with `marso-blender-uv` when installed, before Retexture. Name in the handoff the pieces that repeat as linked copies, the loose props, the parts that move and the parts that hide each other: the UV and texture stages make each a texture target.
 2. Before cloud Retexture or PBR of new or substantially remodelled geometry, show the review pack, state the path, dimensions and remaining defects, and wait for model approval. Respect an explicit waiver or an approval of unchanged geometry; UV work that preserves the shape does not invalidate it.
 3. With nobody to answer and no waiver, stop after the review pack and report the model as awaiting approval. Local reversible work, such as UV preparation, may continue meanwhile. A request for a finished asset is not approval of an unseen model.
 4. Geometry-only work needs no approval for an unrequested texture stage; it ends with the editable asset and any requested export.

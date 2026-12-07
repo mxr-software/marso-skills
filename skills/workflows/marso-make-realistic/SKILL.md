@@ -17,15 +17,16 @@ Takes an asset already in the scene to a realistic Marso appearance with PBR map
 ## Steps
 
 1. `marso-blender-setup`: only when the Marso commands cannot be reached.
-2. `marso-blender-uv`: pass the asset to check, and repair what fails. Carry forward the UV report and the review images.
-3. `marso-blender-texture`: pass the asset, the look and what to keep. Run Retexture, then PBR.
+2. `marso-blender-uv`: pass the asset. It names the texture targets, checks each, and repairs what fails. Carry forward the targets, the UV report and the review images.
+3. `marso-blender-texture`: pass the asset, the texture targets, the look and what to keep. Each target runs Retexture straight into PBR, all in one batch.
 
 ## Stops
 
 1. **Shape defects:** this workflow never remodels. Report any defect a step finds and continue; `marso-blender-asset` owns the repair as separate work.
-2. **Look**, before Retexture: offer three photorealistic looks that suit the object, each naming its materials and their condition. With nobody to answer, take the first and record it.
-3. **Retexture result**, before PBR: show it beside the starting asset. With nobody to answer, continue to PBR and report the result as not reviewed.
+2. **Texture targets**, before UVs: for an asset that is not one compact target, show the list. With nobody to answer, continue and report the list as not reviewed.
+3. **Look**, before Retexture: offer three photorealistic looks that suit the object, each naming its materials and their condition. With nobody to answer, take the first and record it.
+4. **Result**, after PBR: show it beside the starting asset. With nobody to answer, hand off and report the result as not reviewed. There is no stop between Retexture and PBR unless the request asks to see the paint first; then, with nobody to answer, continue to PBR and report the paint as not reviewed.
 
 ## Hand off
 
-Report the file, the asset, what the UV step changed, the look used, the review images, and each stop that passed without a review.
+Report the file, the asset, the texture targets, what the UV step changed, the look used, the review images, and each stop that passed without a review.

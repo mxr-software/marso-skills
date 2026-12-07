@@ -2,27 +2,25 @@
 
 PBR prediction uses visual cues about how the object reacts to light. New Texture paint is unlit, so for some looks PBR needs a lit image of that paint as its condition. A mesh generated from an image is different: its source image supplies the condition automatically.
 
-PBR runs on every New Texture. The condition image is the optional extra: it costs a capture, an Image Edit job and a hold on the paint, so make one only when the look needs it.
+PBR runs on every New Texture, straight after Retexture. Holding the paint and making a condition image are the exceptions: they cost a capture, an Image Edit job and a stop in the run.
 
 Contents: [When to make a condition image](#when-to-make-a-condition-image) · [Sequence](#sequence) · [Batch route](#batch-route-marso-1220-and-later) · [Bring the paint into Blender](#bring-the-paint-into-blender) · [Accept the paint](#accept-the-paint-before-conditioning) · [Make the condition](#make-the-condition) · [Lineage](#lineage-and-what-studio-shows) · [Staged route](#staged-route-for-earlier-add-ons)
 
 ## When to make a condition image
 
-Make one when any of these holds:
+Run Retexture and PBR in one pass, with no condition image and no stop at the paint, whatever the materials: wood, fabric, stone, paint, rust, and metal, glass and gloss too. On a batch that is an item with `review: []`; on the `retexture` command, pass `condition_image_path: ""`. The texture targets of one asset all run this way.
 
-- the brief names bare or polished metal, chrome, glass, a mirror finish, or a high-gloss lacquer or plastic;
-- two finishes share a colour and differ mainly in sheen, such as a black steel slide on a matte black polymer frame;
-- the asset is for close-ups or a hero shot;
-- the target is a kit part, whose paints are compared before any PBR;
-- the user asks for it.
+Hold the paint before PBR only when one of these holds:
 
-Otherwise run Retexture and PBR in one pass, with no condition image: matte and mid-sheen finishes whose colours already tell them apart, such as wood, fabric, leather, stone, concrete, rubber, matte paint or plastic, and rust or weathering. On a batch that is an item with `review: []`; on the `retexture` command, pass `condition_image_path: ""`.
+- the user asks to see or approve the paint, or asks for a condition image;
+- the look has exact artwork (lettering, stripes, a label at a fixed place) that must be checked unlit; approve it with no condition image unless one was asked for;
+- the target is a kit part, whose paints are compared before any PBR.
 
-Sometimes the applied material misses a finish: metal reads as paint, or gloss reads matte. Then make a condition from the applied look once ([Make the condition](#make-the-condition)) and run `pbr_generate` on the target with its `condition_image_asset_id`. That command exports the target's current base colour and uploads it as a new PBR source, so the result descends from that upload, not from the Retexture node: record it so. Use it on a single-mesh target only. A precise-artwork look still holds its paint for an unlit check ([batch route](#batch-route-marso-1220-and-later)); approve it with no condition image when the finishes need none.
+A look with metal or gloss is not a reason to hold the paint. Judge the finish on the applied material. When it misses (metal reads as paint, or gloss reads matte), make a condition from the applied look once ([Make the condition](#make-the-condition)) and run `pbr_generate` on the target with its `condition_image_asset_id`. That command exports the target's current base colour and uploads it as a new PBR source, so the result descends from that upload, not from the Retexture node: record it so. Use it on a single-mesh target only. A precise-artwork look still holds its paint for an unlit check ([batch route](#batch-route-marso-1220-and-later)); approve it with no condition image when the finishes need none.
 
 ## Sequence
 
-Run this without being asked whenever [a condition image is needed](#when-to-make-a-condition-image). An asset you modelled has no existing look: Edit Texture over a bake of your own stand-in colours is still New Texture here.
+Run this whenever [the paint is held for a condition image](#when-to-make-a-condition-image). An asset you modelled has no existing look: Edit Texture over a bake of your own stand-in colours is still New Texture here.
 
 1. Retexture alone with `mode="blank"` and `workflow="multiview"`. The combined `retexture` command starts PBR with no pause, so use the [batch route](#batch-route-marso-1220-and-later), or the [staged route](#staged-route-for-earlier-add-ons) on an earlier add-on.
 2. [Bring the paint into Blender](#bring-the-paint-into-blender) and accept it: inspect the unlit result for every requested material region.

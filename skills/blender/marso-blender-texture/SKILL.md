@@ -13,6 +13,8 @@ This skill gives Blender assets from any source Marso textures and PBR materials
 - **Geometry and UVs only for a new model.** Submit a newly modelled asset with no materials. `retexture` and a batch item add a blank `Marso Retexture` material before upload and wire the returned maps into it; the staged route adds the same blank itself. Colours assigned while modelling are not an existing look; do not bake them to run Edit.
 - **Use returned materials exactly as applied.** Add no constant colour, metallic or roughness over the maps, no procedural bumps, remapped channels or corrective lights for the acceptance render.
 - **Repair the cause, never the paint.** Fix the prompt, reference, submission pose, UVs or geometry, then retexture the original model again. That is a new batch item, a rerun from the same Load 3D node on the staged route, or `retexture` after `reset_look`. Never repaint the returned paint locally and upload it again.
+- **Split a large or busy asset into texture targets** before UVs and jobs: one run for each loose prop, moving part and group of parts that hide each other, and one master with linked copies for each repeated piece ([Choose the target](#choose-the-target)). Never send a wagon as one target, or four wheels in one run.
+- **Retexture runs straight into PBR.** Do not stop at the paint or apply it to the asset first, unless the user asks to see it.
 - **Always pass `workflow="multiview"`.** Use `sequential` only when the user asks for it or a documented use requires it, never as an automatic fallback after a weak result.
 
 Model approval belongs to the modelling stage. Before any cloud job on new or substantially remodelled geometry, this skill needs that approval or an explicit waiver ([model approval](#model-approval-before-cloud-jobs)).
@@ -30,7 +32,8 @@ Through an authorised Blender Python tool, find the enabled Marso module in `bpy
 
 | Request | Do this | Read first |
 | --- | --- | --- |
-| An untextured asset or a complete change of look | New Texture: `mode="blank"`, `workflow="multiview"`, then PBR, conditioned only when the look needs it | [conditioned PBR](references/conditioned-pbr.md) |
+| An untextured asset or a complete change of look | New Texture: `mode="blank"`, `workflow="multiview"`, straight into PBR | nothing; [conditioned PBR](references/conditioned-pbr.md) only when the paint is held |
+| An asset with repeated pieces, loose props, moving parts, or parts that hide each other (a wagon, a market stall, a vehicle, a desk with drawers) | List its texture targets, then one run for each | [texture targets](references/texture-targets.md) |
 | Modify a good existing texture, keeping its design | Edit Texture: `mode="edit"`, `workflow="multiview"`; say what to keep and what changes | [prompts](references/prompts.md) |
 | Keep the existing base colour; derive PBR | `pbr_generate`, preserving the existing appearance | [commands](references/commands.md) |
 | A flat image or swatch to turn into a 2D PBR material | `image_material` with its tiling and displacement options | [flat images](references/commands.md#flat-images-and-2d-materials) |
@@ -39,7 +42,7 @@ Through an authorised Blender Python tool, find the enabled Marso module in `bpy
 | Alternative styles from an existing asset | Branch from the preserved original or prepared baseline | [variants and naming](references/variants.md) |
 | Deliberate clean, worn and burnt states | Sibling or explicitly cumulative edits, PBR for every state | [appearance states](references/appearance-states.md) |
 | Reusable modular components | Preserve surfaces exposed across intended arrangements | [kit texturing](references/kits.md) |
-| Several targets in one run (kit parts, set piece masters and variants, props) | Stage by stage: each stage for every target together | [many objects](references/many-objects.md), then [conditioned PBR](references/conditioned-pbr.md) for the calls |
+| Several targets in one run (an asset's texture targets, kit parts, set piece masters and variants, props) | Stage by stage: each stage for every target together | [many objects](references/many-objects.md), then [conditioned PBR](references/conditioned-pbr.md) for the calls |
 | Several approved Edit Texture targets | Native batches when exposed | [batches](references/batches.md) |
 | Preparation, upload, pose, transparency or placement detail | The matching section | [preparation](references/preparation.md) |
 | Repeated parts, mirrored geometry or wrong normal directions | Diagnose before reuse | [normals and repeats](references/normals-and-repeats.md) |
@@ -54,11 +57,12 @@ Scripts:
 ## Choose the target
 
 1. Before cloud operations, read [commands and jobs](references/commands.md), discover the installed schemas, and select or create the user's Studio project. Do not substitute a generic Blender project when a specific destination is required.
-2. Verify target, root and parts with `assembly_state`; a tagged child can resolve to a previous assembly. Include only the intended geometry group, not supported assets under its entity Empty. A fixed multipart asset is one target; a kit collection is several.
-3. Read the root's `marso_poly_path` when present. The add-on uploads the evaluated mesh. For low-poly, submit the base mesh without detail modifiers and rely on the returned normal and texture maps for fine relief.
-4. For medium-poly, keep the bevels. For high-poly, set the subdivision level that shows the modelled detail. Record the uploaded triangle count; report a rejected upload rather than silently decimating.
+2. Verify target, root and parts with `assembly_state`; a tagged child can resolve to a previous assembly. Include only the intended geometry group, not supported assets under its entity Empty.
+3. Decide the texture targets before UVs and before any job. A compact fixed asset whose parts all read clearly in one frame (a chair, a crate, a lamp) is one target. Split off a target for each piece that repeats (one master, the rest linked copies), each loose prop, each part that moves, and parts that hide each other or frame badly together. Follow [texture targets](references/texture-targets.md), record the target on its parts and show the list to the user unless the UV stage already showed it; with nobody to answer, continue and report the list as not reviewed. A kit collection is one target for each part.
+4. Read the root's `marso_poly_path` when present. The add-on uploads the evaluated mesh. For low-poly, submit the base mesh without detail modifiers and rely on the returned normal and texture maps for fine relief.
+5. For medium-poly, keep the bevels. For high-poly, set the subdivision level that shows the modelled detail. Record the uploaded triangle count; report a rejected upload rather than silently decimating.
 
-Done when the project, the target with its parts, and the upload level for the path are recorded.
+Done when the project, the list of texture targets with their parts and linked copies, and the upload level for the path are recorded.
 
 ## Prepare the submission
 
@@ -72,7 +76,7 @@ Done when the project, the target with its parts, and the upload level for the p
 8. **Local-only work stops here.** A guide is a lighting-free UV image bound to the mesh, not a camera render. Use the native submission, or export a GLB when requested.
 
 - **Thin two-sided assets or overhanging fittings:** present both broad faces to opposing views, or texture the groups separately ([submission pose](references/preparation.md#submission-pose-and-occlusion)).
-- **Parts stay assembled:** Retexture frames the whole submitted object, so parts spread apart leave every surface fewer pixels. Move only a fitting that covers a named surface, within the [spread limit](references/preparation.md#keep-the-spread-small).
+- **Parts stay assembled:** Retexture frames the whole submitted object, so parts spread apart leave every surface fewer pixels. A part that needs its own frame is its own texture target, sent as its own working copy, not moved aside in the scene. Move only a fitting that covers a named surface, within the [spread limit](references/preparation.md#keep-the-spread-small).
 - **Checks:** let a helper or native operation supply the checks it already performs; do not repeat a validator for another report. A successful helper or an existing PBR material is not proof of correct input.
 - **Failures:** resume only the affected stage ([recovery](references/preparation.md#prepare-once-resume-the-affected-stage)). UV changes invalidate the guide; a preview failure does not. Leave unrelated accepted parts alone.
 - **Transparency:** Marso generates none; exclude and restore clear parts, or apply local transparency after maps ([transparent parts](references/preparation.md#transparent-parts)).
@@ -109,8 +113,9 @@ Submit eligible jobs once and retain job and result identity and the project. Re
 
 Choose the PBR route before submitting Retexture:
 
-- **New Texture (default):** Retexture straight into PBR with no condition image: a batch item with `review: []`. PBR always runs; the condition image is the extra. The add-on's `batch_submit` description asks for `"edit"` on New Texture items; this skill decides the hold by the look instead.
-- **New Texture whose look needs a condition** ([when to make one](references/conditioned-pbr.md#when-to-make-a-condition-image)): metal, chrome, glass, high gloss, two finishes of one colour, close-ups, kit parts, or the user asks. Retexture alone, inspect the unlit paint, make a condition image from it, then run PBR with it. New paint carries no lighting cues, so these looks get it without being asked.
+- **New Texture (default, whatever the materials):** Retexture straight into PBR with no condition image: a batch item with `review: []`. Do not stop at the paint, bring it into Blender or apply it to the asset first. PBR always runs; the condition image is the extra. The add-on's `batch_submit` description asks for `"edit"` on New Texture items; this skill holds the paint only in the cases below.
+- **New Texture whose paint is held** ([when to hold it](references/conditioned-pbr.md#when-to-make-a-condition-image)): only when the user asks to see the paint or asks for a condition image, when exact artwork must be checked unlit, or for the parts of a kit. Retexture alone, inspect the unlit paint, make a condition image from it when one is wanted, then run PBR.
+- **An applied material that misses a finish** (metal reads as paint, gloss reads matte): make one condition image from the applied look and run PBR again for that target alone ([conditioned PBR](references/conditioned-pbr.md#when-to-make-a-condition-image)).
 - **The user supplied a real photograph of the same object and finish** (cleaned if needed; not a render or drawing, and not an image you rendered or generated): pass the file as `condition_image_path` on the combined Retexture and PBR run, or `condition_image_asset_id` when it is already in the account. To get an ID for a file, call `upload_image` with `add_node: false` (1.21.1 and later). Without it, that command adds a Load Image node for mesh generation, which is then left unconnected in the project.
 - **Edit Texture or PBR-only on an existing look with clear finish cues** (a texture the user supplied or an accepted Marso result, not a colour atlas baked from stand-in materials): the combined run may continue directly into PBR. Pass `condition_image_path: ""` on `retexture` or `pbr_generate` when no condition image is intended; an omitted one uses the panel's earlier pick.
 
@@ -144,18 +149,20 @@ Done when the handoff lists the operation, IDs, output and remaining defects.
 1. The task approves the model. `marso-blender-uv` hands over `Chair` with a passing `MarsoUV` atlas. `assembly_state` on `Chair` reports an assembly of 14 parts with no materials.
 2. `save_to_state` shows an unrelated project; the task names "Dining set". `list_studio_projects`, then `set_save_project` with its `project_id`.
 3. The atlas is authored, so `prepare_asset.working_copy(parts, name="Chair_Texture_v1", frame=root.matrix_world, addon_module=addon)` joins a working copy. `validate_atlas` passes. Retexture on `Chair` itself would have replaced the atlas with `MarsoAtlas`.
-4. The look is oiled oak with straight grain on the frame and a charcoal wool seat pad: matte finishes told apart by colour, for a room scene, so it needs no condition image. The .blend is saved to the path it will keep. One `batch_submit` item on `Chair_Texture_v1`: `mode: "blank"`, `workflow: "multiview"` and `review: []`.
+4. The look is oiled oak with straight grain on the frame and a charcoal wool seat pad: nobody asked to see the paint and there is no exact artwork, so it runs straight into PBR with no condition image. The .blend is saved to the path it will keep. One `batch_submit` item on `Chair_Texture_v1`: `mode: "blank"`, `workflow: "multiview"` and `review: []`.
 5. The add-on runs Retexture and PBR and applies the maps. `batch_item` reports a `Retexture quality warning`. One lit preview from the front three-quarter shows the wool colour on the front rail.
 6. The rail is a defect the preview shows, so `reset_look` restores the working copy, the prompt names the rail as oak, and a new item is sent; the paint is not touched up locally. The second result passes in the same preview. The warning is not chased further.
-7. The handoff lists the batch and its items, the Retexture and PBR IDs, the project, the authored `MarsoUV` route, the warning in one line, and that PBR ran without a condition image because the finishes are matte.
+7. The handoff lists the batch and its items, the Retexture and PBR IDs, the project, the authored `MarsoUV` route, the warning in one line, and that PBR ran straight after Retexture without a condition image.
 
 ## Common mistakes
 
 - Retexturing the root after authoring an atlas: submit the single-mesh working copy, because the assembly route replaces the atlas.
 - Adding materials or baking stand-in colours before New Texture: submit geometry and UVs only.
 - Repainting returned paint and uploading it: fix the cause and retexture the original model again.
-- Making a condition image for every New Texture: make one only for metal, glass, high gloss, same-colour finishes, close-ups, kit parts or when asked.
-- Running a metal or high-gloss New Texture straight into PBR: hold the paint and condition PBR on a lit image of it.
+- Stopping at the paint, or applying it to the asset, before PBR: run New Texture straight into PBR, and hold the paint only when asked, for exact artwork or for a kit.
+- Making a condition image because the look has metal or gloss: run PBR first, and condition it only when the applied material misses the finish.
+- Sending a wagon, vehicle or stall as two or three large targets: list its texture targets, with repeats as one master and linked copies.
+- Sending four wheels in one run, or one run for each identical wheel: texture one master for each size and link the copies.
 - Chasing every quality warning with extra renders and angles: note it, and look only at what the preview shows.
 - Texturing several objects one at a time: send each stage for every target together and check them in one status check.
 - Switching to `sequential` after a weak multiview result: keep `workflow="multiview"` and fix the cause.

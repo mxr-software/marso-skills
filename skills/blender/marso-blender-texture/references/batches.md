@@ -2,7 +2,7 @@
 
 For a finished scene, texture visible furniture and props within the agreed scope, then provide lightweight review images. Final presentation renders are on request. A geometry-only or layout-only request does not authorize expanding the job to texturing. Newly modelled or substantially remodelled geometry still needs the user's model approval before Retexture; review a coherent batch together rather than interrupting for each minor part. If the task states no approval or waiver and nobody can answer, submit only targets already approved and report the rest as pending.
 
-Every Retexture item states its `mode` and `workflow="multiview"`; an omitted mode defaults to Edit. From Marso 1.22.0 a New Texture item (`mode="blank"`) goes in a batch too. With `review: []` it runs straight into PBR. With `review: ["edit"]` the paint's approval carries a condition image, for the looks the conditioned PBR reference names. On an earlier add-on a batch item takes no condition image: a New Texture that needs one runs the staged route, and one that needs none runs the combined `retexture` with `condition_image_path: ""`.
+Every Retexture item states its `mode` and `workflow="multiview"`; an omitted mode defaults to Edit. From Marso 1.22.0 a New Texture item (`mode="blank"`) goes in a batch too. With `review: []` it runs straight into PBR. With `review: ["edit"]` the paint is held and its approval can carry a condition image, for the cases the conditioned PBR reference names. On an earlier add-on a batch item takes no condition image: a New Texture whose paint is held runs the staged route, and one that needs none runs the combined `retexture` with `condition_image_path: ""`.
 
 ## Preserve and resume
 

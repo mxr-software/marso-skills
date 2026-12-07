@@ -72,7 +72,7 @@ A low-poly target permits economical topology, not incorrect proportions. Increa
 | Moulded grips, rounded housings and compound surfaces | Loft matched section loops or build a sparse subdivision cage | Depth variation, section shape, support loops and smooth highlights |
 | Soft uppers, padding and organic forms | Shape a low-density quad cage with edit operations (crown, edge roll, piping) | Volume, panel construction and deformation where requested |
 | Openings and recesses | Planned inset or ring topology, such as a closed loft round the opening | Pinching, wall thickness and the evaluated bevel |
-| Repeated components | Refine one master before arraying or instancing | Master finish, spacing and fit; each occurrence needs its own space in the shared atlas |
+| Repeated components | Refine one master before repeating it. A piece with its own detail (a wheel, a drawer) repeats as linked copies; members of one frame (legs, rails) as separate meshes | Master finish, spacing and fit; linked copies share the master's texture, so a mirrored one, or one that must look different, gets its own mesh |
 
 These methods can coexist within an asset. Subdivision is useful for curvature; it does not repair an unsuitable cage. There is no universal modifier order: decide whether a cut, thickness or bevel belongs before or after smoothing from the intended surface, then inspect it.
 

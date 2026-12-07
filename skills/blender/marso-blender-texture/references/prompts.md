@@ -45,7 +45,7 @@ Every image becomes words:
 - **A render, clay view, drawing or diagram.** It guides the shape during modelling. It says nothing reliable about the surface, so write the look from the brief.
 - **A user who asks for an image to be used as the look.** Describe that image in the prompt and say in the handoff that the look was carried as text.
 
-A PBR condition is a different input and keeps its own rule: only a real photograph of the same object and finish may be passed as the supplied condition. Otherwise, when the look needs a condition, make one from the new paint (the conditioned PBR reference lists those looks).
+A PBR condition is a different input and keeps its own rule: only a real photograph of the same object and finish may be passed as the supplied condition. Otherwise PBR runs with no condition; make one only in the cases the conditioned PBR reference lists.
 
 ## When an image comes first
 
@@ -75,7 +75,7 @@ A broad window reflection on dark metal is lighting, not a silver patch, and a c
 
 If a product depends on precise artwork, identify its fixed landmarks before submission: where a stripe starts and ends, which panel carries each label, and where the finish changes. Check the returned unlit colour at those landmarks even when the job succeeds without warnings. Use controlled UV artwork or a decal for exact placement, and preserve accepted lettering and material detail elsewhere.
 
-For an Edit Texture run on an existing look, follow the combined PBR job to completion. For New Texture whose look needs a condition image, or when exact artwork needs an unlit check, choose the conditioned PBR workflow before submission: a batch held at the paint, or the staged route on an earlier add-on. Compare stripe continuity, labels and adjacent controls against the intended design. After a fix, retexture the original again and use the new paint for both the unlit capture and mesh PBR. Honour explicit review holds.
+For an Edit Texture run on an existing look, follow the combined PBR job to completion. For New Texture whose paint is held (the user asked, or exact artwork needs an unlit check), choose the conditioned PBR workflow before submission: a batch held at the paint, or the staged route on an earlier add-on. Compare stripe continuity, labels and adjacent controls against the intended design. After a fix, retexture the original again and use the new paint for both the unlit capture and mesh PBR. Honour explicit review holds.
 
 Separate technical checks from visual acceptance. A pilot with correct geometry/UVs but unresolved visible defects is diagnostic; do not scale that method yet. Keep the original quality target, diagnose a correction and test the affected stage within the authorized scope. Do not keep rerunning unchanged requests or quietly lower the viewing standard to make a weak result pass. These internal checks do not add user approval questions for every variant.
 

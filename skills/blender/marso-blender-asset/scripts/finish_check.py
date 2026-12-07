@@ -229,6 +229,17 @@ def _budget(path, size, triangles, budget):
 
 
 def _uv_key(failure):
+    """The blocker id and part of an atlas failure. A failure of one texture target ends `[target <name>]`
+    and its id ends `@<name>`, so the same fault on two targets is two blockers."""
+    target = ''
+    if failure.endswith(']') and ' [target ' in failure:
+        failure, target = failure[:-1].rsplit(' [target ', 1)
+        target = '@' + target
+    key, part = _uv_fault(failure)
+    return key + target, part
+
+
+def _uv_fault(failure):
     for word, key in (('stretch p95', 'stretch'), ('density spread', 'density'), ('fill', 'fill'),
                       ('outside', 'outside'), ('overlap', 'overlap'), ('padding', 'padding'),
                       ('charts narrower', 'narrow'), ('hidden parts', 'hidden'), ('missing', 'missing'),
@@ -243,7 +254,7 @@ UV_REPAIRS = {'stretch': 'Add a seam at its worst_polygons, or unwrap those face
                          'stretch.',
               'narrow': 'Run join_small_charts after the last pack, again while narrow_left falls.',
               'fill': 'Cut long curved bands at natural breaks, then pack again.',
-              'density': 'Apply scale and pack all parts together again.'}
+              'density': 'Apply scale and pack the parts of that texture target together again.'}
 
 
 def _current_uv(atlas):
@@ -260,16 +271,22 @@ def _uvs(root, uv_dir, notes, atlas, report=None, marks=None):
     if atlas is None:
         notes.append('uv: marso-blender-uv is not installed; the atlas was not checked')
         return [], None
-    if atlas.recorded(root) is None:
-        return [_blocker('uv:unpacked', 'uv', 'no packed atlas is recorded on every part',
-                         'Follow marso-blender-uv: unwrap, pack, join narrow charts, then report.', must=True)], None
+    try:
+        packed = atlas.recorded(root)
+    except ValueError as error:
+        return [_blocker('uv:targets', 'uv', str(error), 'Give that copy its own mesh, or put the linked '
+                         'copies in one texture target, then pack and report again.', must=True)], None
+    if packed is None:
+        return [_blocker('uv:unpacked', 'uv', 'no packed atlas is recorded on every part of every texture target',
+                         'Follow marso-blender-uv: unwrap, pack each texture target, join narrow charts, then '
+                         'report.', must=True)], None
     if report is None:
         report = atlas.report(root)
     blockers = []
     for failure in report['failures']:
         key, part = _uv_key(failure)
-        blockers.append(_blocker(key, 'uv', failure, UV_REPAIRS.get(key.split(':')[1], 'See the repair table in '
-                                 'marso-blender-uv.'), part=part))
+        blockers.append(_blocker(key, 'uv', failure, UV_REPAIRS.get(key.split(':')[1].split('@')[0],
+                                 'See the repair table in marso-blender-uv.'), part=part))
     missing = list(UV_FILES) if uv_dir is None else [n for n in UV_FILES if not (Path(uv_dir) / n).is_file()]
     why = []
     state = None if marks is None or uv_dir is None else \
@@ -281,8 +298,12 @@ def _uvs(root, uv_dir, notes, atlas, report=None, marks=None):
                                  UV_REVIEW_REPAIR, must=True))
     elif state not in (None, 'current'):
         blockers.append(_blocker('uv:review', 'uv', why[0], UV_REVIEW_REPAIR, must=True))
-    return blockers, {key: report[key] for key in ('passed', 'resolution', 'padding_px', 'fill', 'density_spread',
-                                                   'stretched_area_share', 'worst_patch')}
+    summary = {key: report[key] for key in ('passed', 'resolution', 'padding_px', 'fill', 'density_spread',
+                                            'stretched_area_share', 'worst_patch')}
+    if report.get('targets'):
+        summary['targets'] = {name: {key: entry[key] for key in ('parts', 'copies', 'passed', 'resolution', 'fill')}
+                              for name, entry in report['targets'].items()}
+    return blockers, summary
 
 
 def _review(review_dir, triangles, marks):
@@ -469,7 +490,10 @@ def check(root, out_dir=None, *, review_dir=None, uv_dir=None, joints=(), budget
     found += _shape(root, extent, no_reference, notes)
     joints = list(joints)
     atlas = _sibling('marso-blender-uv', 'uv_atlas')
-    packed = atlas is not None and atlas.recorded(root) is not None
+    try:
+        packed = atlas is not None and atlas.recorded(root) is not None
+    except ValueError:  # linked copies that cannot share a target; _uvs reports it as a blocker
+        packed = False
     shared = packed and _current_uv(atlas)
     if packed and not shared:
         notes.append(OLD_UV_NOTE)

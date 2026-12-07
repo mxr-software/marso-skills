@@ -24,7 +24,7 @@ Use stage recovery (preparation reference): a UV edit invalidates the bake; prev
 
 ## After completion
 
-After New Texture, PBR runs straight after Retexture, or, when the look needs it, on a fresh node conditioned on a lit image of the new paint (conditioned PBR); after Edit Texture, the combined `retexture` may continue directly into PBR. Correlate result identity, source revision and actual material bindings. Inspect the applied maps and retain originals. A technical success or an old preview does not establish current visual acceptance.
+After New Texture, PBR runs straight after Retexture, or, when the paint was held for one, on a fresh node conditioned on a lit image of the new paint (conditioned PBR); after Edit Texture, the combined `retexture` may continue directly into PBR. Correlate result identity, source revision and actual material bindings. Inspect the applied maps and retain originals. A technical success or an old preview does not establish current visual acceptance.
 
 Accept the material exactly as the add-on applied it. Make the acceptance render with the returned maps and the add-on's node setup, under neutral lighting you would use for any asset. Do not mix constant colour, metallic or roughness over the maps, add procedural bumps, remap channels or add a light aimed at hiding a weak finish. If a region or finish is wrong, report it and correct the stage that produced it (geometry, UVs, Retexture prompt or reference, or condition image).
 

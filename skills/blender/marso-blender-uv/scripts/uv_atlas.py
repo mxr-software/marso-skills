@@ -1,8 +1,10 @@
-"""Author, pack and measure one shared UV atlas across the separate parts of an asset, inside Blender.
+"""Author, pack and measure the UV atlas of each texture target of an asset, inside Blender.
 
-The parts stay separate objects; every visible mesh under the asset root shares one 0-1 tile on the named
-layer (default `MarsoUV`). Seams are the author's: `unwrap` uses the marked seams and never invents them.
-`report` measures the evaluated meshes, so modifiers that add faces are included.
+The parts stay separate objects. A texture target is the group of parts that one Retexture run paints:
+its parts share one 0-1 tile on the named layer (default `MarsoUV`). An asset with no target named is one
+target. `targets` lists them; a linked copy of a part shares its mesh, so it takes the same texels and is
+counted once. Seams are the author's: `unwrap` uses the marked seams and never invents them. `report`
+measures the evaluated meshes, so modifiers that add faces are included.
 """
 
 from contextlib import contextmanager
@@ -21,6 +23,10 @@ from audit_uv import audit_uv  # noqa: E402
 from measure_uv_quality import measure_uv_quality  # noqa: E402
 
 UV = 'MarsoUV'
+TARGET = 'marso_texture_target'
+MAIN = 'main'
+# A texture target has a whole texture to itself, so it may fill less of its tile than a single shared atlas.
+SMALL_TARGET_PARTS, TARGET_FILL = 2, 0.5
 LIMITS = {'stretch_p95': 2.5, 'density_spread': 1.3, 'fill': 0.65, 'chart_width': 1 / 128}
 PADDING_CHECK_FACES = 150000
 BEST_PACK_FACES = 200000
@@ -57,11 +63,54 @@ def shared_meshes(objects):
     return {mesh: names for mesh, names in users.items() if len(names) > 1}
 
 
+def set_target(objects, name):
+    """Name the texture target these parts belong to; None or '' returns them to the asset's main target."""
+    for obj in objects:
+        if name:
+            obj[TARGET] = str(name)
+        elif TARGET in obj:
+            del obj[TARGET]
+
+
+def targets(root_or_objects):
+    """The asset's texture targets, in name order: `{name: {'parts': [objects], 'copies': {part: [names]}}}`.
+
+    A part's target is its `marso_texture_target` property (`set_target`); parts without one form the
+    target `main`. Objects that share one mesh are one part and its linked copies: the part is the one
+    `pack` recorded a size on, else the first by name. It alone is unwrapped, packed and measured, and
+    the copies show the same texels. A copy
+    named into another target, or mirrored against its part, is refused: give it its own mesh.
+    """
+    by_mesh = {}
+    for obj in sorted(asset_meshes(root_or_objects), key=lambda o: o.name):
+        by_mesh.setdefault(obj.data.name, []).append(obj)
+    found = {}
+    for users in by_mesh.values():
+        users.sort(key=lambda o: o.get('marso_uv_resolution') is None)
+        part = users[0]
+        named = {o[TARGET] for o in users if o.get(TARGET)}
+        if len(named) > 1:
+            raise ValueError('Linked copies of one mesh are in different texture targets ({}): {}. Put them in '
+                             'one target, or give the copy its own mesh.'.format(
+                                 ', '.join(sorted(named)), ', '.join(o.name for o in users)))
+        side = part.matrix_world.to_3x3().determinant() < 0
+        mirrored = [o.name for o in users[1:] if (o.matrix_world.to_3x3().determinant() < 0) != side]
+        if mirrored:
+            raise ValueError('A mirrored linked copy would show its texture and relief reversed; give it its '
+                             'own mesh: ' + ', '.join(mirrored))
+        group = found.setdefault(next(iter(named)) if named else MAIN, {'parts': [], 'copies': {}})
+        group['parts'].append(part)
+        if len(users) > 1:
+            group['copies'][part.name] = [o.name for o in users[1:]]
+    return dict(sorted(found.items()))
+
+
 def ensure_layer(objects, uv_name=UV):
     """Create the named layer where missing and make it active and rendered on every part."""
     shared = shared_meshes(objects)
     if shared:
-        raise ValueError('Make instanced parts single-user before sharing one atlas: ' + str(shared))
+        raise ValueError("List each linked mesh once: pass a target's parts from targets(root), which leaves "
+                         'out linked copies: ' + str(shared))
     for obj in objects:
         uvs = obj.data.uv_layers
         layer = uvs.get(uv_name) or uvs.new(name=uv_name)
@@ -147,6 +196,9 @@ def pack(objects, *, uv_name=UV, resolution=2048, padding_px=8, shape_method='BE
         raise ValueError('Packing evens density in mesh space; apply scale so every part has the same uniform '
                          'world scale: ' + ', '.join(uneven))
     ensure_layer(objects, uv_name)
+    mixed = sorted({obj.get(TARGET) or MAIN for obj in objects})
+    if len(mixed) > 1:
+        raise ValueError('Pack one texture target at a time; these parts are in ' + ', '.join(mixed))
     shapes = [shape_method] if shape_method != 'BEST' else ['AABB', 'CONCAVE']
     if shape_method == 'BEST' and sum(len(o.data.polygons) for o in objects) > BEST_PACK_FACES:
         shapes = ['AABB']
@@ -172,13 +224,20 @@ def pack(objects, *, uv_name=UV, resolution=2048, padding_px=8, shape_method='BE
 
 
 def recorded(root_or_objects):
-    """The resolution and padding the parts were last packed for, or None where parts disagree or none is
-    recorded."""
-    found = {(o.get('marso_uv_resolution'), o.get('marso_uv_padding_px')) for o in asset_meshes(root_or_objects)}
-    if len(found) != 1 or None in next(iter(found)):
-        return None
-    resolution, padding = next(iter(found))
-    return {'resolution': int(resolution), 'padding_px': float(padding)}
+    """The resolution and padding the parts were last packed for, or None where the parts of one target
+    disagree or none is recorded. With several texture targets it gives the largest size, and each
+    target's own under `targets`."""
+    sizes = {}
+    for name, group in targets(root_or_objects).items():
+        found = {(o.get('marso_uv_resolution'), o.get('marso_uv_padding_px')) for o in group['parts']}
+        if len(found) != 1 or None in next(iter(found)):
+            return None
+        resolution, padding = next(iter(found))
+        sizes[name] = {'resolution': int(resolution), 'padding_px': float(padding)}
+    if len(sizes) == 1:
+        return next(iter(sizes.values()))
+    largest = max(sizes.values(), key=lambda size: size['resolution'])
+    return dict(largest, targets=sizes)
 
 
 def _snapshot(objects, uv_name):
@@ -522,6 +581,8 @@ def _marks(objects, uv_name, meshes):
         digest.update(np.array(obj.matrix_world, dtype=np.float32).tobytes())
         _hash_modifiers(digest, obj)
         digest.update(repr((obj.get('marso_uv_resolution'), obj.get('marso_uv_padding_px'))).encode())
+        if obj.get(TARGET):
+            digest.update(repr(obj[TARGET]).encode())
         parts[obj.name] = digest.hexdigest()[:20]
     # The asset mark does not depend on the order the parts were listed in.
     whole.update(repr(sorted(parts.items())).encode())
@@ -558,11 +619,69 @@ def report(root_or_objects, *, uv_name=UV, resolution=None, padding_px=None, add
     seconds each stage took.
     """
     objects = asset_meshes(root_or_objects)
+    groups = targets(objects)
+    measure = _report
+    if len(groups) > 1 or next(iter(groups.values()))['copies']:
+        def measure(*args):
+            return _report_targets(groups, *args)
     if meshes is None:
         with _evaluated(objects) as meshes:
-            return _report(root_or_objects, objects, meshes, uv_name, resolution, padding_px, addon_module, limits,
+            return measure(root_or_objects, objects, meshes, uv_name, resolution, padding_px, addon_module, limits,
                            timings)
-    return _report(root_or_objects, objects, meshes, uv_name, resolution, padding_px, addon_module, limits, timings)
+    return measure(root_or_objects, objects, meshes, uv_name, resolution, padding_px, addon_module, limits, timings)
+
+
+def _report_targets(groups, root_or_objects, objects, meshes, uv_name, resolution, padding_px, addon_module, limits,
+                    timings):
+    """One report over several texture targets: each target is measured as its own atlas, at its own
+    recorded size, and the results are joined under the keys of a single report. A failure ends with
+    `[target <name>]`. Linked copies are not measured: they show their part's texels. Each of several
+    targets, and any target of one or two parts, needs a fill of 0.5, not 0.65. `narrow_charts` and `limits` are given for each target."""
+    started = time.perf_counter()
+    reports, failures, parts, summary = {}, [], {}, {}
+    hidden = hidden_meshes(root_or_objects)
+    if hidden:
+        failures.append('hidden parts not measured: ' + ', '.join(hidden))
+    for name, group in groups.items():
+        # One of several targets, or a part with linked copies, has the texture to itself; one or two parts
+        # also leave less to nest in the gaps.
+        own = dict(limits or {})
+        if len(groups) > 1 or len(group['parts']) <= SMALL_TARGET_PARTS:
+            own['fill'] = min(own.get('fill', LIMITS['fill']), TARGET_FILL)
+        found = _report(group['parts'], group['parts'], meshes, uv_name, resolution, padding_px, addon_module,
+                        own, {})
+        reports[name] = found
+        failures += ['{} [target {}]'.format(failure, name) for failure in found['failures']]
+        for part, entry in found['parts'].items():
+            parts[part] = dict(entry, target=name)
+        summary[name] = {'parts': [o.name for o in group['parts']], 'copies': group['copies']}
+        summary[name].update({key: found[key] for key in (
+            'limits', 'passed', 'failures', 'resolution', 'padding_px', 'packed_for', 'fill', 'density_spread', 'worst_patch',
+            'stretched_area_share', 'narrow_charts', 'padding', 'overlap')})
+    every = list(reports.values())
+    limits_all = dict(LIMITS, **(limits or {}))
+    largest = max(every, key=lambda found: found['resolution'])
+    patches = [found['worst_patch'] for found in every if found['worst_patch']]
+    spreads = [found['density_spread'] for found in every if found['density_spread'] is not None]
+    shares = [found['stretched_area_share'] for found in every if found['stretched_area_share'] is not None]
+    conflicts = ['{}: {}'.format(name, found['overlap']['conflict']) for name, found in reports.items()
+                 if found['overlap']['conflict']]
+    if timings is not None:
+        timings['total'] = _lap(started)
+    return {'passed': not failures, 'failures': failures, 'uv_name': uv_name, 'resolution': largest['resolution'],
+            'padding_px': largest['padding_px'], 'packed_for': recorded(objects),
+            'worst_patch': max(patches, key=lambda patch: patch['stretch']) if patches else None,
+            'stretched_area_share': max(shares) if shares else None,
+            'fill': min(found['fill'] for found in every),
+            'density_spread': max(spreads) if spreads else None,
+            'outside_tile_triangles': sum(found['outside_tile_triangles'] for found in every),
+            'overlap': {'validator': every[0]['overlap']['validator'], 'conflict': '; '.join(conflicts) or None},
+            'padding': {'checked': all(found['padding'].get('checked') for found in every),
+                        'passed': all(found['padding'].get('passed') for found in every)},
+            'narrow_charts': None, 'limits': dict(limits_all), 'parts': parts, 'targets': summary,
+            'scope': "each texture target measured as its own atlas on evaluated meshes; fill, density spread and "
+                     "stretched area are the worst target's; linked copies are not measured; visual review of "
+                     "checker and stretch images still required"}
 
 
 def _report(root_or_objects, objects, meshes, uv_name, resolution, padding_px, addon_module, limits, timings):

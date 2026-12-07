@@ -1,6 +1,6 @@
 # Texture many objects
 
-Use when one run has more than one New Texture target: kit masters, set piece masters and their variants, or scene props. Work stage by stage, not object by object. Marso runs them side by side, so the time is lost in waiting between them, not in the runs.
+Use when one run has more than one New Texture target: the texture targets of one asset, kit masters, set piece masters and their variants, or scene props. Work stage by stage, not object by object. Marso runs them side by side, so the time is lost in waiting between them, not in the runs.
 
 Several Edit Texture targets go in one native batch with `review: []`. Several PBR-only targets go in one `pbr_generate` call, with every name in `object_names`. The `retexture` and `create_3d_asset` commands take one target and refuse a second call while one runs (code `busy`).
 
@@ -20,6 +20,7 @@ Send every target together unless the method is unproven:
 - **A reference-image kit:** keep the pilot the kit skill sets for it.
 - **Looks authored as edited images or an edited grid:** keep the pilot that route sets.
 - **Set piece masters, variants and props textured from a text look:** no pilot.
+- **The texture targets of one asset:** no pilot.
 
 A pilot is a batch of its own, sent first. While it runs, do the local work listed under [Between checks](#between-checks).
 
@@ -27,11 +28,11 @@ A pilot is a batch of its own, sent first. While it runs, do the local work list
 
 When the installed `batch_review` takes `condition_image_asset_id`, send all the targets in one `batch_submit`, as the conditioned PBR reference describes for a single item:
 
-1. One `retexture` item for each target, each with `mode: "blank"`. Give `review: ["edit"]` to a target whose look needs a condition image (the conditioned PBR reference lists those looks) and to every part of a kit; give the others `review: []`, which runs straight into PBR. One batch can mix both. A variant is its own item on the source object, with `result: "new_object"` and a `name`.
+1. One `retexture` item for each target, each with `mode: "blank"`. Give every target `review: []`, which runs straight into PBR. Give `review: ["edit"]` only to a target whose paint must be held (the user asked to see it, or it carries exact artwork) and to every part of a kit. One batch can mix both. A variant is its own item on the source object, with `result: "new_object"` and a `name`.
 2. The add-on prepares, submits and follows every item itself. Leave those targets to it: add no `retexture`, PBR or preparation call for them.
 3. Read `batch_status` about every 30 seconds, and every 15 seconds once items reach PBR. At each read, serve every item in `needs_review`:
    - bring its paint into Blender and accept it, or reject it;
-   - when its look needs a condition image, capture it unlit and start its `edit_scene_image`. Start one for every such paint in this read before other work; these run side by side.
+   - when a condition image was asked for, capture it unlit and start its `edit_scene_image`. Start one for every such paint in this read before other work; these run side by side.
 4. Answer each held item with `batch_review`: with `condition_image_asset_id` as its condition image lands, or with no image when it needs none. One call can carry several decisions.
 5. The add-on runs each PBR and applies each material. Inspect every applied target in one lit preview.
 6. A rejected target is repaired alone and sent again as a new item; the others continue.

@@ -6,7 +6,7 @@ Use this for assemblies with repeated or mirrored parts, PBR-only preparation, o
 
 Repeated colour can look correct on stacked UVs while a direction-dependent map is invalid. Two differently oriented surfaces sharing a texel can need different world-space normals. One RGB value cannot encode both. Correct face normals, smooth shading and a convincing albedo preview do not remove this conflict.
 
-Choose one of these routes before generation:
+Choose one of these routes before generation. The reusable master is the default for a piece that repeats within an asset; use the whole assembly only when the user asks for each occurrence to look different.
 
 - **Reusable master:** submit one representative component with valid unique UVs, finish Retexture/PBR, then instance its verified material/mesh. Test the finished tangent-space normal map on rotated copies. A world-space debug map is not a reusable tangent-space normal texture.
 - **Whole assembly:** include all required occurrences, give each its own UV region in the generation atlas, and preserve part-to-atlas correspondence through export and application. Independent mesh data is necessary when authoring different layouts on linked parts, but copying data does not unstack existing UVs. Return those parts to the UV stage (`marso-blender-uv` when installed) to unstack them on the source, then make a new working copy and rebake any requested colour guide.

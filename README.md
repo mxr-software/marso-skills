@@ -364,8 +364,8 @@ Rerun the skills installation command with the same agent and scope, or update t
 | [marso-blender-setup](skills/blender/marso-blender-setup/SKILL.md) | Set up Blender for Marso in one go (Blender itself if missing, add-on, Blender MCP, settings, API key), then update and troubleshoot it. |
 | [marso-blender-asset](skills/blender/marso-blender-asset/SKILL.md) | Model editable all-quad assets from briefs, dimensions and images. |
 | [marso-blender-reference](skills/blender/marso-blender-reference/SKILL.md) | Find reference images and compare a model's shape against them side by side. |
-| [marso-blender-uv](skills/blender/marso-blender-uv/SKILL.md) | Unwrap a model into one checked, shared UV atlas with checker and stretch review. |
-| [marso-blender-texture](skills/blender/marso-blender-texture/SKILL.md) | Retexture, restyle and add PBR with Marso, including flat or tileable materials from an image. |
+| [marso-blender-uv](skills/blender/marso-blender-uv/SKILL.md) | Unwrap a model into a checked UV atlas, one for each texture target, with checker and stretch review. |
+| [marso-blender-texture](skills/blender/marso-blender-texture/SKILL.md) | Retexture, restyle and add PBR with Marso, splitting a large asset into texture targets first; also flat or tileable materials from an image. |
 | [marso-blender-kit](skills/blender/marso-blender-kit/SKILL.md) | Decompose references into reusable parts and build fitting kits. |
 | [marso-blender-compose](skills/blender/marso-blender-compose/SKILL.md) | Assemble existing kits using connection frames and fit checks. |
 | [marso-blender-set-piece](skills/blender/marso-blender-set-piece/SKILL.md) | Ready a set piece's masters and variants, then place its instances from a placement list. |

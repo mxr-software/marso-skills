@@ -20,17 +20,18 @@ Takes a brief or an image to a modelled, unwrapped asset with a Marso appearance
 
 1. `marso-blender-setup`: only when the Marso commands cannot be reached.
 2. `marso-blender-reference`: pass the object and the image. Carry forward the chosen reference and the dimensions.
-3. `marso-blender-asset`: pass the object, the path signals, the reference and the dimensions. Carry forward the asset root, the path and the review pack.
-4. `marso-blender-uv`: pass the asset root. Carry forward the UV report and the review images.
+3. `marso-blender-asset`: pass the object, the path signals, the reference and the dimensions. Carry forward the asset root, the path, the review pack, and which pieces repeat, lift off, move or hide each other.
+4. `marso-blender-uv`: pass the asset root and that list. It names the texture targets and unwraps each. Carry forward the targets, the UV report and the review images.
 5. `marso-blender-asset` again: pass the UV review images so it runs its finish check. Carry forward the check's status and any remaining defects. A waiver of model approval never skips this step.
-6. `marso-blender-texture`: pass the asset root, the look as text and the approval. Run Retexture, then PBR. Start this step only when step 5 reports the asset finished or partial; otherwise return to the step that owns the defect.
+6. `marso-blender-texture`: pass the asset root, the texture targets, the look as text and the approval. Each target runs Retexture straight into PBR, all in one batch. Start this step only when step 5 reports the asset finished or partial; otherwise return to the step that owns the defect.
 
 ## Stops
 
 1. **Model approval**, owned by `marso-blender-asset`, comes before step 6. With nobody to answer and no approval or waiver in the request, end after step 5 and report the model as awaiting approval.
-2. **Look**, before Retexture: state the look in a sentence. When the request names none, offer up to three ideas. With nobody to answer, take the first and record it.
-3. **Retexture result**, before PBR: show it. With nobody to answer, continue to PBR and report the result as not reviewed.
+2. **Texture targets**, before UVs: for an asset that is not one compact target, show the list. With nobody to answer, continue and report the list as not reviewed.
+3. **Look**, before Retexture: state the look in a sentence. When the request names none, offer up to three ideas. With nobody to answer, take the first and record it.
+4. **Result**, after PBR: show the textured asset. With nobody to answer, hand off and report the result as not reviewed. There is no stop between Retexture and PBR unless the request asks to see the paint first; then, with nobody to answer, continue to PBR and report the paint as not reviewed.
 
 ## Hand off
 
-Report the file, the path, the review images from each step, the finish status, the look used, and each stop that passed without a review.
+Report the file, the path, the texture targets, the review images from each step, the finish status, the look used, and each stop that passed without a review.

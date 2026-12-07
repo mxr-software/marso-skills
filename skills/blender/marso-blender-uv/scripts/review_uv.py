@@ -214,6 +214,12 @@ def _checks_per_tile(objects, metrics, resolution):
     densities = sorted(p['px_per_m'] for p in metrics['parts'].values() if p['px_per_m'] > 0)
     if not densities or largest <= 0:
         return 32
+    several = metrics.get('targets') or {}
+    if several:
+        # Each target has its own size: compare the parts by the share of a tile that a metre covers.
+        size = {name: entry['resolution'] for name, entry in several.items()}
+        shares = sorted(p['px_per_m'] / size[p['target']] for p in metrics['parts'].values() if p['px_per_m'] > 0)
+        return int(np.clip(round(1 / (largest / 24 * shares[len(shares) // 2])), 8, 256))
     uv_per_metre = densities[len(densities) // 2] / resolution
     return int(np.clip(round(1 / (largest / 24 * uv_per_metre)), 8, 256))
 
@@ -239,12 +245,16 @@ def _stretch_attribute(mesh, uv_name, obj):
     mesh.color_attributes.active_color = attribute
 
 
-def uv_layout(objects, path, *, uv_name=UV, size=1024, meshes=None):
+def uv_layout(objects, path, *, uv_name=UV, size=1024, meshes=None, tiles=None):
     """Rasterise every part's charts into one square image: tinted fill, dark polygon edges, tile border.
 
     `meshes` maps part names to evaluated meshes that already exist, read instead of converting each part.
+    `tiles` lists the part names of each texture target, in order: each target's 0-1 tile is then drawn in
+    its own square of a grid, row by row from the top left, and parts in no list are left out.
     """
     depsgraph = None
+    grid = 1 if not tiles else math.ceil(math.sqrt(len(tiles)))
+    cell = {name: index for index, names in enumerate(tiles or ()) for name in names}
     canvas = np.ones((size, size, 3), dtype=np.float32)
     lines = np.linspace(0, size - 1, 9).astype(int)
     canvas[lines, :] = canvas[:, lines] = 0.85
@@ -252,6 +262,8 @@ def uv_layout(objects, path, *, uv_name=UV, size=1024, meshes=None):
     edges = []
     for index, obj in enumerate(objects):
         evaluated = None
+        if tiles and obj.name not in cell:
+            continue
         if meshes is not None:
             mesh = meshes[obj.name]
         else:
@@ -264,7 +276,10 @@ def uv_layout(objects, path, *, uv_name=UV, size=1024, meshes=None):
                 continue
             uv = np.empty(len(mesh.loops) * 2)
             layer.data.foreach_get('uv', uv)
-            uv = uv.reshape(-1, 2) * (size - 1)
+            uv = uv.reshape(-1, 2)
+            if tiles:
+                uv = (uv + (cell[obj.name] % grid, grid - 1 - cell[obj.name] // grid)) / grid
+            uv = uv * (size - 1)
             mesh.calc_loop_triangles()
             loops = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int64)
             mesh.loop_triangles.foreach_get('loops', loops)
@@ -294,7 +309,8 @@ def uv_layout(objects, path, *, uv_name=UV, size=1024, meshes=None):
         owner = np.repeat(np.arange(len(a)), steps)
         t = (np.arange(len(owner)) - np.repeat(np.cumsum(steps) - steps, steps)) / np.repeat(steps, steps)
         _plot(canvas, a[owner] + (b[owner] - a[owner]) * t[:, None], np.array([0.1, 0.1, 0.12]), size)
-    canvas[[0, -1], :] = canvas[:, [0, -1]] = 0.0
+    borders = np.linspace(0, size - 1, grid + 1).astype(int)
+    canvas[borders, :] = canvas[:, borders] = 0.0
     rgba = np.ones((size, size, 4), dtype=np.float32)
     rgba[..., :3] = canvas
     _write_png(rgba, path)
@@ -367,7 +383,8 @@ def review(root_or_objects, out_dir, *, uv_name=UV, resolution=None, padding_px=
     """Write checker.png, uv.png, stretch.png and uv-metrics.json; returns their paths and the report.
 
     Also writes worst-patch.png: the checker seen straight on at the report's `worst_patch`, so stretch
-    there is not confused with perspective. Resolution and padding default to the recorded pack.
+    there is not confused with perspective. With several texture targets, uv.png shows each target's tile
+    in its own square, in the order of the report's `targets`. Resolution and padding default to the recorded pack.
     `report` is a `uv_atlas.report` result already measured on these parts and this layer; it is written as
     given instead of being measured again. The result's `timings` give the seconds each stage took.
 
@@ -426,8 +443,11 @@ def review(root_or_objects, out_dir, *, uv_name=UV, resolution=None, padding_px=
             _render_views(framing, out / 'stretch.png')
             timings['stretch'], lap = _lap(lap), time.perf_counter()
         # The copies hold the evaluated meshes, so the layout reads them instead of converting again.
-        uv_layout(objects, out / 'uv.png', uv_name=uv_name, size=size,
-                  meshes={obj.name: copy.data for obj, copy in copies})
+        several = metrics.get('targets') or {}
+        grid = math.ceil(math.sqrt(len(several))) if len(several) > 1 else 1
+        uv_layout(objects, out / 'uv.png', uv_name=uv_name, size=min(size * grid, 4096),
+                  meshes={obj.name: copy.data for obj, copy in copies},
+                  tiles=[entry['parts'] for entry in several.values()] if len(several) > 1 else None)
         timings['uv_layout'] = _lap(lap)
     finally:
         _remove(copies)
