@@ -13,7 +13,13 @@ The token is a secret. The user pastes it, or the host reads it from an environm
 
 ## Claude Code
 
-The user runs the one-line command in a terminal, or adds the `.mcp.json` entry to the project. The command has this form:
+Run `scripts/setup_unreal.py connect --project <project> --host claude-code`. It reads the port the server last used and the project's token file, and registers the server as `marso-unreal` for the user, without printing the token. It needs the project to have been opened once with the Marso Unreal plugin, and the `claude` command on the PATH.
+
+- `--scope local` registers it for the current folder only; `--name` gives it another name.
+- If the host already has a server of that name, `connect` stops. Ask the user before running it again with `--replace`.
+- `host.registered` true in the report means the host accepted it. The tools appear in a new session.
+
+Without a shell, the user runs the one-line command from **Connect an agent...** in a terminal, or adds the `.mcp.json` entry to the project. The command has this form:
 
 ```text
 claude mcp add --transport http marso-unreal http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"

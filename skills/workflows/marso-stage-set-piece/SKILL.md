@@ -1,6 +1,6 @@
 ---
 name: marso-stage-set-piece
-description: "Use when asked to make a set piece (market stall, stocked shelf) in Blender and stage it in an Unreal level (Marso Unreal plugin, closed beta), or when the user names the stage-set-piece workflow."
+description: "Use when asked to make a set piece (market stall, stocked shelf) in Blender and stage it in an Unreal level (Marso Unreal plugin), or when the user names the stage-set-piece workflow."
 license: Apache-2.0
 ---
 
@@ -17,7 +17,7 @@ Takes a brief or an image to one set piece made in Blender, then placed, lit and
 - **Shots:** the stills the request asks for; with none named, a wide shot and a closer view.
 - **Path:** a named path, budget, platform or use from the request, passed to the making workflow.
 - **Approval:** any approval or waiver the request states, passed on word for word.
-- **Applications:** Blender with the Marso add-on, and Unreal Engine with the Marso Unreal plugin (closed beta), both connected.
+- **Applications:** Blender with the Marso add-on, and Unreal Engine with the Marso Unreal plugin, both connected.
 
 ## Steps
 
@@ -31,7 +31,7 @@ Takes a brief or an image to one set piece made in Blender, then placed, lit and
 
 ## Stops
 
-1. **Applications**, at step 1 and step 2: with Blender or the Marso Unreal plugin missing, its setup skill says what is needed, and the workflow stops there. The Marso Unreal plugin is in closed beta and is never installed.
+1. **Applications**, at step 1 and step 2: with Blender or the Marso Unreal plugin missing, its setup skill owns the stop. If that skill ends with a step left to the user, the workflow stops there.
 2. **Parts list, model approval and variants**, owned by `marso-make-set-piece` and the skills it orders, come before step 4. If that workflow ends early with nobody to answer, end there and report what it reports.
 3. **Masters without an asset ID**, owned by `marso-unreal-set-piece`: it places nothing partial unless the request asks. With nobody to answer, end after step 5 and report the masters to make.
 4. **Placed piece**, before step 6: show its screenshot beside the Blender render. With nobody to answer, continue and record it as not reviewed.

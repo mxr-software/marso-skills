@@ -1,6 +1,6 @@
 ---
 name: marso-unreal-blockout
-description: "Use when greyboxing an Unreal level with blockouts (Marso Unreal plugin, closed beta), swapping blockouts for Marso library assets, or suggesting library assets that suit a level."
+description: "Use when greyboxing an Unreal level with blockouts (Marso Unreal plugin), swapping blockouts for Marso library assets, or suggesting library assets that suit a level."
 license: Apache-2.0
 ---
 
@@ -14,7 +14,7 @@ It keeps the user's choices: an asset replaces a box at its real size unless the
 
 Moving, grouping and saving follow `marso-unreal-level`, placing a picked asset follows `marso-unreal-library`, and lighting and stills follow `marso-unreal-stage`, each when installed. Without the level skill, save the level when the task asks and otherwise report it unsaved; without the library skill, list the picks for the user.
 
-The Marso Unreal plugin is in closed beta, by invitation. If no Marso Unreal plugin answers, say so and stop the Unreal step; connection problems belong to `marso-unreal-setup` when installed.
+If no Marso Unreal plugin answers, say so and stop the Unreal step; installing it and connection problems belong to `marso-unreal-setup` when installed.
 
 ## Quick reference
 

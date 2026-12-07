@@ -1,6 +1,6 @@
 ---
 name: marso-unreal-stage
-description: "Use when lighting, framing or rendering stills of an Unreal level (Marso Unreal plugin, closed beta): a lighting preset, cameras and shots, still renders, or a visual check of what was placed."
+description: "Use when lighting, framing or rendering stills of an Unreal level (Marso Unreal plugin): a lighting preset, cameras and shots, still renders, or a visual check of what was placed."
 license: Apache-2.0
 ---
 
@@ -12,7 +12,7 @@ This skill lights an Unreal level with a Marso lighting preset, sets up cameras,
 
 Output is still images only. Image sequences, turntables and Movie Render Queue renders are not available through the Marso Unreal plugin: say so, and offer several stills from different angles instead. With nobody to answer, render no extra stills: report the offer.
 
-The Marso Unreal plugin is in closed beta, by invitation. If no Marso Unreal plugin answers, say so and stop the Unreal step; connection problems belong to `marso-unreal-setup` when installed. Placing assets belongs to `marso-unreal-library` and `marso-unreal-set-piece`, each when installed; without them, stage what is already in the level.
+If no Marso Unreal plugin answers, say so and stop the Unreal step; installing it and connection problems belong to `marso-unreal-setup` when installed. Placing assets belongs to `marso-unreal-library` and `marso-unreal-set-piece`, each when installed; without them, stage what is already in the level.
 
 ## Quick reference
 

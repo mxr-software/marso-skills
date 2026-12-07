@@ -11,11 +11,11 @@ license: Apache-2.0
 This skill takes one finished Blender model with PBR image maps into the open Unreal project as one Static Mesh with its materials, then checks it there. It has two routes:
 
 - the **plain route** needs only Blender and Unreal with its Python Editor Script Plugin, and works for any model;
-- the **Marso library route** imports a Marso asset through the Marso Unreal plugin (closed beta, by invitation), with Marso's own materials, scale and physics.
+- the **Marso library route** imports a Marso asset through the Marso Unreal plugin, with Marso's own materials, scale and physics.
 
 It keeps what is there. The Blender scene is left as it was: the export works on a temporary copy. Nothing stays in the level except what the user asked for. A material instance that already exists in Unreal is kept, because the user may have tuned it, and so is a material the user put on a slot. A file the export did not write, and a mesh the import did not make, are never replaced without the user's yes.
 
-It makes nothing new: no modelling, texturing or generation. It never installs the Marso Unreal plugin or says where to get it; with no plugin answering, it takes the plain route. Placing many assets, set pieces and levels belong to the other Unreal skills, when installed; without them, this skill still delivers the one asset.
+It makes nothing new: no modelling, texturing or generation. With no Marso Unreal plugin answering, it takes the plain route; installing the plugin belongs to `marso-unreal-setup`, when installed. Placing many assets, set pieces and levels belong to the other Unreal skills, when installed; without them, this skill still delivers the one asset.
 
 Read [catches](references/catches.md) before the first export of a session. Each line is a fault that goes wrong without an error.
 

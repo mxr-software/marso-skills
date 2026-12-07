@@ -1,6 +1,6 @@
 ---
 name: marso-unreal-set-piece
-description: "Use when placing a planned set piece in an Unreal level (Marso Unreal plugin, closed beta) from its placement list, moving or rearranging one already placed, or checking it against its list."
+description: "Use when placing a planned set piece in an Unreal level (Marso Unreal plugin) from its placement list, moving or rearranging one already placed, or checking it against its list."
 license: Apache-2.0
 ---
 
@@ -16,7 +16,7 @@ It keeps the plan as it is: positions come from the placement list and the scrip
 - A master with no `pbr_asset_id` is not in the library yet. Name the missing masters, route them to `marso-blender-set-piece` when installed (it makes and records them), and place nothing until the list is complete. Place the rest only when the user asks for a partial piece; with nobody to answer, place nothing.
 - A library stand-in for a missing master needs the user's choice of asset and of its turn, recorded in the parts list through `marso-set-piece` when installed. With nobody to answer, use none.
 
-The Marso Unreal plugin is in closed beta, by invitation. If no Marso Unreal plugin answers, say so and stop the Unreal step; connection problems belong to `marso-unreal-setup` when installed.
+If no Marso Unreal plugin answers, say so and stop the Unreal step; installing it and connection problems belong to `marso-unreal-setup` when installed.
 
 ## Quick reference
 

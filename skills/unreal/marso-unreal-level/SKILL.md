@@ -1,6 +1,6 @@
 ---
 name: marso-unreal-level
-description: "Use when working in an Unreal level through the Marso Unreal plugin (closed beta): opening, creating, saving or inspecting a level, or moving, grouping, hiding or deleting its actors."
+description: "Use when working in an Unreal level through the Marso Unreal plugin: opening, creating, saving or inspecting a level, or moving, grouping, hiding or deleting its actors."
 license: Apache-2.0
 ---
 
@@ -10,7 +10,7 @@ license: Apache-2.0
 
 This skill opens, creates, saves and inspects Unreal levels, and moves, groups, hides and deletes actors, through the Marso Unreal plugin's MCP tools. It also holds the conventions every Unreal skill shares. It changes only what the task names: other actors, the selection and the viewport stay as the user left them.
 
-The Marso Unreal plugin is in closed beta, by invitation. If no Marso Unreal plugin answers, say so and stop the Unreal step. Connection problems belong to `marso-unreal-setup` when installed; without it, report what `marso_state` returned and stop.
+If no Marso Unreal plugin answers, say so and stop the Unreal step. Installing it and connection problems belong to `marso-unreal-setup` when installed; without it, report what `marso_state` returned and stop.
 
 Ask the user first, every time, before any of these. With nobody to answer, do not do it: report it as waiting for the user.
 

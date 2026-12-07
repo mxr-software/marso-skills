@@ -8,7 +8,8 @@ Work down the row that matches the symptom. Call `marso_state` again after each 
 | No answer, though that line shows a port | The port in the host matches it. See [The port](#the-port). |
 | Refused with 401, or the token is rejected | The host has the open project's current token. See [The token](#the-token). |
 | Refused with 403 | The host runs on this computer, connects to `127.0.0.1` or `localhost`, and is not a web page. |
-| No **Marso** toolbar button or Marso tab | The Marso Unreal plugin is enabled in this project. See [It does not load](#it-does-not-load). |
+| No **Marso** toolbar button or Marso tab | The Marso Unreal plugin is installed and enabled in this project. See [It does not load](#it-does-not-load). |
+| Unreal asks to rebuild Marso, or says its modules are missing | The build matches the engine. See [It does not load](#it-does-not-load). |
 | `configuration.api_key_set` is false | The user enters a key. See [The API key](#the-api-key). |
 | `refresh_credits` fails | The key is refused or Marso cannot be reached. See [The API key](#the-api-key). |
 | `configuration.storage_configured` is false | The folders in `storage_problem`. See [Folders](#folders). |
@@ -28,9 +29,11 @@ Work down the row that matches the symptom. Call `marso_state` again after each 
 
 ## It does not load
 
+- Run `scripts/setup_unreal.py check --project <project>`. `plugin.installed` false means there is no copy: install it. `missing` holding `plugin_enabled` means the project switches it off by name.
 - In Edit > Plugins, search for Marso: it must be enabled for this project. Enabling it asks for an editor restart.
+- A question to rebuild Marso, or a message that its modules are missing or built with a different engine version, means the copy does not fit this engine. Answer no. Compare `plugin.engine` with `project.engine.version` in the `check` report, and report a mismatch. An engine built from source cannot load the release's prebuilt binaries; `notes` says when that is the case.
 - If it is enabled but does not load, the Output Log names the module that failed. Marso 0.1.20 does not load in a project without Geometry Script enabled; enable **Geometry Script** in Edit > Plugins.
-- The skills do not install or repair the Marso Unreal plugin's files. With it missing or broken, report what the Output Log says.
+- With files missing or damaged, report what the Output Log says and offer to install the current release again with `install --update`. It replaces the copy only when the release page has a newer version; for the same version, the user removes the `Marso` folder with the editor closed, then `install` puts a fresh copy in.
 
 ## The API key
 

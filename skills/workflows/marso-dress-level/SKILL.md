@@ -1,6 +1,6 @@
 ---
 name: marso-dress-level
-description: "Use when asked to dress an Unreal level from the Marso library end to end (Marso Unreal plugin, closed beta), brief or blockouts to lit stills, or when the user names the dress-level workflow."
+description: "Use when asked to dress an Unreal level from the Marso library end to end (Marso Unreal plugin), brief or blockouts to lit stills, or when the user names the dress-level workflow."
 license: Apache-2.0
 ---
 
@@ -27,7 +27,7 @@ Takes a brief or a blocked-out Unreal level to a dressed, lit level with stills,
 
 ## Stops
 
-1. **Marso Unreal plugin**, at step 1: without it, `marso-unreal-setup` says it is in closed beta, and the workflow stops. It is never installed.
+1. **Marso Unreal plugin**, at step 1, owned by `marso-unreal-setup`. If it ends with a step left to the user, the workflow stops there.
 2. **Layout and choices**, owned by `marso-unreal-blockout`: the blockout layout and the swap choices are shown before swapping.
 3. **Dressed level**, before step 5: show a screenshot of the dressed level. With nobody to answer, continue and record it as not reviewed.
 

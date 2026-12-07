@@ -1,6 +1,6 @@
 ---
 name: marso-unreal-library
-description: "Use when finding, importing or placing Marso library assets in an Unreal level (Marso Unreal plugin, closed beta), reusing assets already in the project, or switching a mesh's looks."
+description: "Use when finding, importing or placing Marso library assets in an Unreal level (Marso Unreal plugin), reusing assets already in the project, or switching a mesh's looks."
 license: Apache-2.0
 ---
 
@@ -17,7 +17,7 @@ It keeps what the user chose and what is already there:
 - It leaves the user's selection and view as they were: it imports without placing (`spawn: false`) and places each actor itself.
 - It makes nothing new: no generation, Retexture or modelling in Unreal. A part the library lacks is reported as missing, to be made in Blender (`marso-generate` or `marso-blender-asset`, when installed).
 
-The Marso Unreal plugin is in closed beta, by invitation. If no Marso Unreal plugin answers, say so and stop the Unreal step; to find or check a library asset without it, offer `marso-library` when installed. Connection problems belong to `marso-unreal-setup` when installed. Moving, grouping and saving follow `marso-unreal-level` when installed; without it, this skill's own rules below are enough to place and check.
+If no Marso Unreal plugin answers, say so and stop the Unreal step; to find or check a library asset without it, offer `marso-library` when installed. Installing it and connection problems belong to `marso-unreal-setup` when installed. Moving, grouping and saving follow `marso-unreal-level` when installed; without it, this skill's own rules below are enough to place and check.
 
 ## Quick reference
 

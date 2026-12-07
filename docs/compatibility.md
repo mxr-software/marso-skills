@@ -4,10 +4,21 @@
 
 Updated 2026-11-24. Source review of Marso 1.21.2 (`f0beb45`).
 
-- Every Blender skill reaches Marso one way: the official Blender MCP controls Blender, and the Marso add-on's commands run inside it. Blender 5.2.0 or later and the add-on are both required. The Unreal skills have their own route; see [Unreal Engine (closed beta)](#unreal-engine-closed-beta).
+- Every Blender skill reaches Marso one way: the official Blender MCP controls Blender, and the Marso add-on's commands run inside it. Blender 5.2.0 or later and the add-on are both required. The Unreal skills have their own route; see [Unreal Engine (beta)](#unreal-engine-beta).
 - The add-on installs from its extension repository, `https://marso.app/plugins/blender/repo/index.json`, with no account or key, and updates itself from there with one click.
 - Images, mesh generation, Retexture, PBR and library search all have add-on commands. `edit_scene_image` takes a local image as its source, so an edit needs no image already in a project.
 - Account-wide generation preferences have no add-on command; a preference is kept in the project record or the host's memory.
+
+## Unreal setup
+
+Updated 2026-12-07. Source review of the Marso Unreal plugin 0.1.26 (`5168f88`), and live runs of `marso-unreal-setup/scripts/setup_unreal.py` on Windows 11 with Unreal Engine 5.7.4 from the Epic Games launcher, in throwaway projects, using the Python that ships inside the engine (3.11).
+
+- The release page `https://marso.app/plugins/unreal` is public and needs no account. On 7 December it offered one ZIP, plugin 0.1.25 for Unreal Engine 5.7 on Windows 64-bit. The script finds the link by the file name's shape, so a new release needs no change here.
+- Run live: `check` on a blank Blueprint project reported the plugin missing. `install` downloaded the ZIP from the page's link, checked it and placed it in the project's `Plugins` folder. `open` started the editor; the plugin loaded with no question asked and no change to the `.uproject`, and its MCP server was listening on port 9887 within about two minutes. `connect` registered the server with Claude Code from the project's token file, and Claude Code reported it connected. The token was never printed.
+- Run live: `install` refused while the editor had the project open. In a second project, `install --update` replaced 0.1.24 with the page's 0.1.25 and kept the old copy under `Saved/Marso/plugin-backup`.
+- Run live in the sandbox with Codex, on Linux with no Unreal Engine: asked to install the plugin, the skill installed nothing, said it needs Windows and a named project, and gave the release page and the steps by hand.
+- Not run live: the API key steps and the no-spend checks after a fresh install (they were run on 0.1.21, below), a project on a source-built engine, a copy in the engine folder, and hosts other than Claude Code.
+- The plugin's own update check reads a service that does not list Unreal builds at 0.1.26, so the Marso tab can say "No update available" when the release page has a newer build. The skill reads the page instead.
 
 ## Blender setup
 
@@ -33,11 +44,11 @@ Updated 2026-12-04. Source review of the Marso Unreal plugin 0.1.25 (`0d63969`, 
 - Not run live: the Marso library route and Marso materials on a plain-route mesh (read from source at 0.1.25), glass, masked and emissive materials, vertex colours, macOS and Linux, and a full agent run of the skill.
 - The library import keeps the mesh's own origin, and recentres sideways only a pivot that sits far off the mesh.
 
-## Unreal Engine (closed beta)
+## Unreal Engine (beta)
 
 Updated 2026-11-25. Source review of the Marso Unreal plugin 0.1.21 (`de7c8aa`), built for Unreal Engine 5.7 on Windows, and live sandbox runs with Codex on Unreal Engine 5.7.4.
 
-- The Marso Unreal plugin is in closed beta, by invitation. The skills assume it is installed and never install it.
+- The Marso Unreal plugin is a public beta for Windows 64-bit. `marso-unreal-setup` installs and updates it from its release page; see [Unreal setup](#unreal-setup).
 - Every Unreal skill reaches Marso one way: the plugin's own MCP server, over HTTP on `127.0.0.1` with a bearer token for each Unreal project. It answers only on this computer. The server moves to the next free port, up to ten higher, when its port is busy.
 - Every command and parameter the Unreal skills name is checked against the plugin's command reference at 0.1.21; lint rejects any other.
 - Marso 0.1.20 loads only in a project with Geometry Script enabled; 0.1.21 enables it itself. In 0.1.20 the bounds `list_actors` and `get_actor` report for a blockout include its label and icon; 0.1.21 reports the box alone.
@@ -45,7 +56,7 @@ Updated 2026-11-25. Source review of the Marso Unreal plugin 0.1.21 (`de7c8aa`),
 - Frames: the Marso Unreal plugin imports an asset as the Blender add-on does, with Y negated and no turn or mirror. Measured on 25 November on a generated T-shirt mesh (24,559 vertices): that mapping fitted with a mean gap of 4.7 mm on a 1.16 m asset, 2.2 times closer than the next candidate. `marso-unreal-set-piece` relies on it. An imported mesh's pivot is at its base but not exactly at its centre, so the skill measures each mesh's bounds.
 - Editing commands do not stop for Play In Editor: they change the editor's level while a play session runs, so the skills ask the user to stop it first.
 - `import_assets` finds an asset in the open project, in projects already read, in the part of the whole library already listed, or among recent `find_in_library` results; any other asset needs its project opened first. With `spawn` left on, it also selects the new actor and moves the view to it.
-- Live on 0.1.21: `marso-unreal-setup` checked a working connection (state, account, projects) without spending, and with no Marso Unreal plugin said it is in closed beta and installed nothing. `marso-unreal-level` grouped and turned actors, two of them sharing a label, and left a table with attached plates in place when deleting it would have orphaned them. `marso-unreal-library` found a crate by words alone (a `possible` result, recorded as inferred), imported it once and placed twelve actors on its one mesh, resting on the floor.
+- Live on 0.1.21: `marso-unreal-setup` checked a working connection (state, account, projects) without spending. `marso-unreal-level` grouped and turned actors, two of them sharing a label, and left a table with attached plates in place when deleting it would have orphaned them. `marso-unreal-library` found a crate by words alone (a `possible` result, recorded as inferred), imported it once and placed twelve actors on its one mesh, resting on the floor.
 - Live on 0.1.21: `marso-unreal-set-piece` placed a two-crate, six-shirt piece from a placement list with asset IDs, measured each mesh with `model_info`, then placed a rearranged list into the same actors with no duplicates; shirts whose variant moved to another mesh were placed again. The two shirt variants were separate meshes in the library, so they did not merge as looks; merging was not exercised. `marso-unreal-stage` shot three stills under the level's own lights with a camera each, added no rig, and answered a turntable request with stills only. `render_image` draws the game view: Marso blockouts did not appear in it in the runner's own renders.
 - Live on 0.1.21: `marso-unreal-blockout` swapped a storeroom's blockouts for a library crate at real size, gave a plain box its words from the brief, left a box with no match in place, and followed queued downloads (in one `replace_blockouts` call only the first download has a `job_id`; the rest return a `queue_id` and get their job later). It also suggested library assets for a kitchen in three groups from its actors and a screenshot, and placed nothing unasked. `replace_blockouts` labels each new actor with the asset's name and selects what it places.
 - Live on 0.1.21: the `marso-dress-level` workflow dressed a blocked-out storeroom from the library (two crates swapped, a barrel and an anchor left unfilled with no good match), kept the level's own lights, rendered two checked stills and saved. In one earlier run the host's connection to the Marso Unreal plugin's MCP server failed at start; the agent then called the server from a script, so `marso-unreal-setup` now forbids that. The `marso-stage-set-piece` workflow has not run end to end: a sandbox run drives one application. Its Blender and Unreal halves were each run live.

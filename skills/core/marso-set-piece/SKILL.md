@@ -23,7 +23,7 @@ This skill makes no geometry, starts no Marso job and places nothing. Adjacent w
 - **Generated masters:** `marso-generate`. Without it, report the generated parts as not made.
 - **Variants:** `marso-blender-texture`, with UVs from `marso-blender-uv`. Without them, deliver the masters untextured and list the variants still to make.
 - **Readying masters and placing the instances in Blender:** `marso-blender-set-piece`. Without it, deliver the placement list for the user's own tool.
-- **Placing it in Unreal** (Marso Unreal plugin, closed beta): `marso-unreal-set-piece`. Without it, deliver the placement list.
+- **Placing it in Unreal** (Marso Unreal plugin): `marso-unreal-set-piece`. Without it, deliver the placement list.
 
 `scripts/set_piece.py` is a command-line script (Python 3.10 or later, standard library only). `check` validates the parts list and counts what it asks for; `place` writes the placement list.
 

@@ -18,7 +18,7 @@ Marso is a platform for image and 3D generation, Retexture, PBR and asset search
 
 For **3D artists and designers** exploring materials and building reusable assets; **game and environment creators** making props, kits and scene variations; **simulation teams** working with enriched USD assets; and **people learning Blender with an agent** who want to understand the process as well as get a result.
 
-You can start from a sentence, a photograph or an existing mesh. Choose generation when you want a new asset from an image. Choose agent modelling when editable construction, articulation or precise modular connections matter. Blender is the main supported application in this collection; Unreal Engine support is in [closed beta](#unreal-engine-closed-beta).
+You can start from a sentence, a photograph or an existing mesh. Choose generation when you want a new asset from an image. Choose agent modelling when editable construction, articulation or precise modular connections matter. Blender is the main supported application in this collection; Unreal Engine support is in [beta](#unreal-engine-beta).
 
 </td>
 <td width="36%" valign="top">
@@ -42,7 +42,7 @@ You can start from a sentence, a photograph or an existing mesh. Choose generati
 - [Build modular kits](#build-a-kit-assemble-many-layouts)
 - [Stock a stall or a shelf](#one-object-many-parts)
 - [Rebuild a scene from photos](#turn-reference-images-into-an-editable-scene)
-- [Unreal Engine levels (closed beta)](#unreal-engine-closed-beta)
+- [Unreal Engine levels (beta)](#unreal-engine-beta)
 
 **📚 Go further**
 
@@ -219,23 +219,23 @@ The scene stays editable: replace furniture, change finishes or build another la
 
 ---
 
-## Unreal Engine (closed beta)
+## Unreal Engine (beta)
 
-**Make assets in Blender, lay out levels in Unreal.** The Marso Unreal plugin is in closed beta, by invitation. For people in the beta, these skills connect an agent to the Marso Unreal plugin's own MCP server, find and import Marso library assets, and place them as actors in a level. Each asset is imported once; forty crates are forty actors on one mesh, and a Retexture of a mesh already in the project arrives as one of its looks. A set piece planned and made in Blender is placed from the same placement list, the right way round, then lit and shot as stills.
+**Make assets in Blender, lay out levels in Unreal.** The Marso Unreal plugin is in beta, for Unreal Engine 5.7 on Windows. These skills install it into your project from [its release page](https://marso.app/plugins/unreal), connect an agent to its own MCP server, find and import Marso library assets, and place them as actors in a level. Each asset is imported once; forty crates are forty actors on one mesh, and a Retexture of a mesh already in the project arrives as one of its looks. A set piece planned and made in Blender is placed from the same placement list, the right way round, then lit and shot as stills.
 
-Generation, modelling and Retexture stay in Blender. The skills never install the Marso Unreal plugin or say where to get it; without it, the Blender workflows above work as before.
+Generation, modelling and Retexture stay in Blender. Setup asks you for two things: to close the Unreal editor while the plugin goes in, and to paste your Marso API key into the editor.
 
 **No plugin? One model still travels.** [Blender to Unreal](skills/unreal/marso-blender-to-unreal/SKILL.md) takes one Blender model with its PBR maps into any Unreal project as a Static Mesh with materials, using only Blender and Unreal's own Python. It checks the faults that arrive without an error: flipped faces, the wrong UV layer, scale, normal maps and data maps.
 
-**🎬 Skills:** [Connect and check](skills/unreal/marso-unreal-setup/SKILL.md) → [Work in a level](skills/unreal/marso-unreal-level/SKILL.md) → [Place library assets](skills/unreal/marso-unreal-library/SKILL.md) or [a set piece](skills/unreal/marso-unreal-set-piece/SKILL.md), or [block out and fill a level](skills/unreal/marso-unreal-blockout/SKILL.md) → [Light and shoot stills](skills/unreal/marso-unreal-stage/SKILL.md)
+**🎬 Skills:** [Install, connect and check](skills/unreal/marso-unreal-setup/SKILL.md) → [Work in a level](skills/unreal/marso-unreal-level/SKILL.md) → [Place library assets](skills/unreal/marso-unreal-library/SKILL.md) or [a set piece](skills/unreal/marso-unreal-set-piece/SKILL.md), or [block out and fill a level](skills/unreal/marso-unreal-blockout/SKILL.md) → [Light and shoot stills](skills/unreal/marso-unreal-stage/SKILL.md)
 
 **🧭 Or name a workflow:** [dress-level](skills/workflows/marso-dress-level/SKILL.md) takes a brief or a blocked-out level to a dressed, lit level with stills; [stage-set-piece](skills/workflows/marso-stage-set-piece/SKILL.md) makes a set piece in Blender and stages it in Unreal.
 
-**💬 Try asking, with the Marso Unreal plugin open in Unreal:**
+**💬 Try asking:**
 
-> Use marso-unreal-setup to connect to Marso in my Unreal project and check it without spending credits. Tell me what is ready and what is missing.
+> Use marso-unreal-setup to set up Marso in my Unreal project at D:\Work\Harbour. Install the plugin, connect yourself and check it without spending credits.
 
-[Connecting an agent to Unreal](docs/unreal.md)
+[Setting up Unreal Engine](docs/unreal.md)
 
 ---
 
@@ -271,7 +271,7 @@ Use this instead of a duplicate standalone installation. For OpenAI, the documen
 
 ### 2. Connect the tools
 
-Marso work in Blender needs both of these (for Unreal Engine, see [Unreal Engine (closed beta)](#unreal-engine-closed-beta)):
+Marso work in Blender needs both of these (for Unreal Engine, see [Unreal Engine (beta)](#unreal-engine-beta)):
 
 | Component | What it does |
 | --- | --- |
@@ -338,8 +338,8 @@ Rerun the skills installation command with the same agent and scope, or update t
 | [marso-make-kit](skills/workflows/marso-make-kit/SKILL.md) | Take a brief or an image to a modular kit whose parts share one look and PBR. |
 | [marso-make-set-piece](skills/workflows/marso-make-set-piece/SKILL.md) | Take a brief or an image to one assembled object made of many repeated parts and their variants. |
 | [marso-make-realistic](skills/workflows/marso-make-realistic/SKILL.md) | Give an asset already in Blender a realistic look: UV check, Retexture, PBR. |
-| [marso-stage-set-piece](skills/workflows/marso-stage-set-piece/SKILL.md) | Make a set piece in Blender, then place, light and shoot it in an Unreal level (closed beta). |
-| [marso-dress-level](skills/workflows/marso-dress-level/SKILL.md) | Take a brief or a blocked-out Unreal level to a dressed, lit level with stills, from your library (closed beta). |
+| [marso-stage-set-piece](skills/workflows/marso-stage-set-piece/SKILL.md) | Make a set piece in Blender, then place, light and shoot it in an Unreal level. |
+| [marso-dress-level](skills/workflows/marso-dress-level/SKILL.md) | Take a brief or a blocked-out Unreal level to a dressed, lit level with stills, from your library. |
 
 </details>
 
@@ -389,13 +389,13 @@ Rerun the skills installation command with the same agent and scope, or update t
 </details>
 
 <details>
-<summary><strong>Unreal Engine workflows (closed beta) · 7 skills</strong></summary>
+<summary><strong>Unreal Engine workflows (beta) · 7 skills</strong></summary>
 
-These need the Marso Unreal plugin, which is in closed beta, by invitation. The one exception is `marso-blender-to-unreal`, whose plain route needs only Blender and Unreal.
+These need the Marso Unreal plugin (beta, Windows), which `marso-unreal-setup` installs. The one exception is `marso-blender-to-unreal`, whose plain route needs only Blender and Unreal.
 
 | Skill | What it does |
 | --- | --- |
-| [marso-unreal-setup](skills/unreal/marso-unreal-setup/SKILL.md) | Connect an agent to the Marso Unreal plugin, check it without spending credits, and fix connection faults. |
+| [marso-unreal-setup](skills/unreal/marso-unreal-setup/SKILL.md) | Install or update the Marso Unreal plugin in a project, connect an agent to it, check it without spending credits, and fix connection faults. |
 | [marso-unreal-level](skills/unreal/marso-unreal-level/SKILL.md) | Open, save and inspect levels; move, group, hide and delete actors. |
 | [marso-unreal-library](skills/unreal/marso-unreal-library/SKILL.md) | Find, import and place library assets in a level, and switch a mesh's looks. |
 | [marso-unreal-set-piece](skills/unreal/marso-unreal-set-piece/SKILL.md) | Place a set piece from its placement list: one mesh per part, variants as looks, the same way round as in Blender. |
