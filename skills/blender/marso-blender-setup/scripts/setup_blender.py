@@ -11,6 +11,9 @@ Run it with Blender's own Python, from a shell, while no Blender window is open:
 
 `check` changes nothing. `apply` installs what is missing and sets what is unset, then saves the preferences.
 Only Blender 5.2.x is set up: any other version gets a short report that says so, and nothing else is read.
+Inside WSL (Linux on a Windows computer) the report says so under `wsl`, never takes a Windows `uv` or `git`
+for a Linux one, and gives `mcp_server.command_from_windows`: the same server started through `wsl.exe`, for a
+host that runs on the Windows side.
 `--uv` and `--git` name those tools when they are not on the PATH. `apply` refuses while another Blender is
 running, unless `--allow-open` says the user confirmed no Blender window is open.
 `verify` adds one read of the account's credit balance, which spends nothing. `open-prefs` (without
@@ -137,6 +140,30 @@ SOURCE_PROBLEMS = {
 }
 
 
+def wsl_info(env: dict, proc_version: str) -> dict:
+    """Whether this is Linux inside WSL on a Windows computer, and the distribution's name."""
+    inside = bool(env.get("WSL_DISTRO_NAME")) or "microsoft" in proc_version.lower()
+    return {"inside": inside, "distro": env.get("WSL_DISTRO_NAME", "") if inside else ""}
+
+
+def windows_side(path: str) -> bool:
+    """True for a path WSL borrows from Windows: a Windows drive under /mnt, or a Windows program."""
+    path = path.replace("\\", "/").lower()
+    parts = path.split("/")
+    return path.endswith(".exe") or (len(parts) > 2 and parts[1] == "mnt" and len(parts[2]) == 1)
+
+
+def native_path(path_variable: str) -> str:
+    """A PATH without the Windows folders WSL appends to it."""
+    return os.pathsep.join(entry for entry in path_variable.split(os.pathsep)
+                           if entry and not windows_side(entry.rstrip("/") + "/"))
+
+
+def command_from_windows(command: list[str], distro: str) -> list[str]:
+    """The same command started from the Windows side of the computer, through `wsl.exe`."""
+    return ["wsl.exe", *(["-d", distro] if distro else []), "-e", *command]
+
+
 def tool_candidates(name: str, system: str, home: str, env: dict) -> list[str]:
     """Where an installer puts `uv` or `git` when the PATH of this process has not caught up yet."""
     if system == "Windows":
@@ -163,7 +190,9 @@ def find_tool(name: str, requested: str = "") -> str:
     """The full path of `uv` or `git`: the one asked for, the PATH, then the usual install places."""
     if requested.strip():
         return requested if os.path.isfile(requested) else ""
-    found = shutil.which(name)
+    # Inside WSL the PATH also holds Windows folders: a Windows uv or git there cannot serve a Linux Blender.
+    found = shutil.which(name, path=native_path(os.environ.get("PATH", ""))) if current_wsl()["inside"] \
+        else shutil.which(name)
     if found and (name != "git" or git_works(found)):
         return found
     for place in tool_candidates(name, platform.system(), str(pathlib.Path.home()), dict(os.environ)):
@@ -171,6 +200,17 @@ def find_tool(name: str, requested: str = "") -> str:
             if os.path.isfile(match) and (name != "git" or git_works(match)):
                 return match
     return ""
+
+
+def current_wsl() -> dict:
+    if platform.system() != "Linux":
+        return {"inside": False, "distro": ""}
+    try:
+        with open("/proc/version", encoding="utf-8", errors="replace") as handle:
+            version = handle.read()
+    except OSError:
+        version = ""
+    return wsl_info(dict(os.environ), version)
 
 
 def git_works(git: str) -> bool:
@@ -315,6 +355,7 @@ def unsupported_report() -> dict | None:
     if fit == "ok":
         return None
     return {"blender": bpy.app.version_string, "blender_path": bpy.app.binary_path, "blender_supported": False,
+            "wsl": current_wsl(),
             "blender_fit": fit, "blender_series": series_name(), "actions": [], "missing": ["blender_version"],
             "problems": [f"this Blender is {bpy.app.version_string}, which is {fit} than {series_name()}: "
                          f"Marso setup needs Blender {series_name()}.x, installed beside this one"],
@@ -364,7 +405,9 @@ def read_state(server_dir: str = "", uv: str = "", git: str = "") -> dict:
     uv_path, git_path = find_tool("uv", uv), find_tool("git", git)
     source = blender_source(bpy.app.binary_path, dict(os.environ))
     others = running_blenders()
+    wsl = current_wsl()
     report = {
+        "wsl": wsl,
         "blender": bpy.app.version_string,
         "blender_path": bpy.app.binary_path,
         "blender_supported": True,
@@ -378,6 +421,9 @@ def read_state(server_dir: str = "", uv: str = "", git: str = "") -> dict:
                        "uv": uv_path, "git": git_path, "command": server_command(folder, uv_path)},
         "problems": [],
     }
+    if wsl["inside"]:
+        report["mcp_server"]["command_from_windows"] = command_from_windows(report["mcp_server"]["command"],
+                                                                         wsl["distro"])
     if source in SOURCE_PROBLEMS:
         report["problems"].append(f"{SOURCE_PROBLEMS[source]}; install the standard Blender {series_name()}.x "
                                   "beside it and run setup with that one")

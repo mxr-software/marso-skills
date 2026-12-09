@@ -5,6 +5,7 @@ Use the `command` from the `check` report's `mcp_server`, which is `<uv> --direc
 ## Before adding it
 
 - `mcp_server.uv` must hold a path. If it is empty, [install uv](installation.md#install-uv-and-git) and run `check` again.
+- When the Blender is in WSL and the host runs on Windows, use `mcp_server.command_from_windows` instead: the same command behind `wsl.exe -d <distro> -e`. Blender, `uv` and the server must be on one side ([Blender in WSL](installation.md#blender-in-wsl)).
 - Register the full path, not a bare `uv`: the host was started before `uv` was installed, and may not have it on its PATH even after a restart.
 - List the host's servers first. If a `blender` entry already runs Blender Lab's `blender-mcp`, keep it. If it runs something else, ask which to keep; with nobody to answer, keep it and report the clash.
 

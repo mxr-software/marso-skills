@@ -34,6 +34,7 @@ It prints one line starting `SETUP_JSON ` with a JSON report: `missing` lists wh
 | --- | --- | --- |
 | Set up Blender for Marso, or "connect you to Marso" | All of [Check](#1-check-what-is-there) to [Verify and report](#5-verify-and-report) | [installation](references/installation.md) |
 | No Blender, or only a version other than 5.2.x | [Check](#1-check-what-is-there), step 1 | [find Blender](references/installation.md#find-blender), [install Blender](references/installation.md#install-blender) |
+| The computer has WSL (Blender may be on the Linux side, the Windows side or both) | [Check](#1-check-what-is-there), step 1 | [Blender in WSL](references/installation.md#blender-in-wsl) |
 | `uv` or Git is missing | [Install and set up](#2-install-and-set-up-blender), step 2 | [install uv and Git](references/installation.md#install-uv-and-git) |
 | Only check a setup | [Check](#1-check-what-is-there), then [Verify and report](#5-verify-and-report) | nothing |
 | The host cannot see Blender | [Connect the host](#3-connect-the-host-to-the-blender-mcp) | [connect the host](references/connect-agent.md) |
@@ -44,7 +45,7 @@ It prints one line starting `SETUP_JSON ` with a JSON report: `missing` lists wh
 
 ## 1. Check what is there
 
-1. [Find every installed Blender](references/installation.md#find-blender) and take the newest 5.2.x. A `blender` on the PATH counts only if `--version` says 5.2.x. If there is no 5.2.x, [install Blender](references/installation.md#install-blender) 5.2.x after the user agrees, and use that executable by its full path from here on. With nobody to answer, install nothing: report which versions are there, that Blender 5.2.x is needed, and stop.
+1. [Find every installed Blender](references/installation.md#find-blender) and take the newest 5.2.x. A `blender` on the PATH counts only if `--version` says 5.2.x. On Windows, also look inside WSL (`wsl.exe -l -q`); inside WSL, also look on the Windows side: a 5.2.x on the other side is used where it is, and the wrong version on this side is no reason to install another ([Blender in WSL](references/installation.md#blender-in-wsl)). If there is no 5.2.x on either side, [install Blender](references/installation.md#install-blender) 5.2.x after the user agrees, and use that executable by its full path from here on. With nobody to answer, install nothing: report which versions are there, that Blender 5.2.x is needed, and stop.
 2. Run `check`. Read `missing`, `problems` and the versions.
    - `missing: ["blender_version"]`: this executable is not 5.2.x. Go back to step 1; do not run `apply` on it.
    - `problems` names a Microsoft Store, snap or Flatpak copy: such a copy keeps its files in a sandbox. Install the standard 5.2.x beside it (step 1) and use that.
@@ -73,7 +74,7 @@ Done when `missing` holds at most `api_key` (or `git` and `mcp_server` with the 
 
 ## 3. Connect the host to the Blender MCP
 
-When `mcp_server.present` is true and `mcp_server.uv` holds a path, register the server in `mcp_server.command` with the host you are running in, under the name `blender`, as [connect the host](references/connect-agent.md) shows. Use the command exactly as reported: it starts with the full path of `uv`, so it works in a host whose PATH does not have `uv` yet.
+When `mcp_server.present` is true and `mcp_server.uv` holds a path, register the server in `mcp_server.command` with the host you are running in, under the name `blender`, as [connect the host](references/connect-agent.md) shows. Use the command exactly as reported: it starts with the full path of `uv`, so it works in a host whose PATH does not have `uv` yet. For a Blender in WSL and a host on Windows, register `mcp_server.command_from_windows` instead.
 
 The host loads new tools only in a new session or after a restart. Carry on with the key meanwhile; the Blender MCP check happens in [Verify and report](#5-verify-and-report).
 
@@ -94,7 +95,7 @@ Done when the user says the key is in, or the report says the key is awaited.
 2. When the host has the Blender MCP tools, read the scene's name and Blender version through them, to prove they reach this Blender. Then, through an authorised Blender Python tool, find the enabled Marso module in `bpy.context.preferences.addons` (it may be `bl_ext.<repository>.marso`; do not assume `import marso`). Import its `bridge.commands`, read `all_commands()` and the command's `describe()` schema, then call `execute(name, params)`: run `get_configuration` and check `online_access`, `api_key_set` and `storage_configured`.
 3. When the tools are not there yet, tell the user to start a new session (or restart the host) and say "check my Marso setup"; this skill then repeats [Check](#1-check-what-is-there) and this step.
 4. Report:
-   - the Blender, Marso and Blender MCP versions, and each change made;
+   - the Blender, Marso and Blender MCP versions, and each change made; on a computer with WSL, which side was set up and which Blender on the other side was left alone;
    - the folders, and where the Blender MCP server is;
    - the key status (never the key), and whether the Blender MCP reached Blender;
    - the Agent Connection state, from the add-on panel's **Agents connected** line;
@@ -127,6 +128,7 @@ Done when the fault or update is resolved and verified, or the report names the 
 
 - Installing Blender without asking, or with nobody to answer: say what will be installed and wait for a yes.
 - Setting up a Blender that is not 5.2.x because it is the one on the PATH, or installing "the newest Blender": find or install 5.2.x and call it by its full path.
+- On a computer with WSL, looking on one side only, or installing Blender on Windows when 5.2.x is already in WSL: check both sides, and keep Blender, `uv`, Git and the server on the side that has it.
 - Registering the server as a bare `uv`: use `mcp_server.command`, which holds the full path.
 - Asking for the API key in chat, or storing one pasted there: the user pastes it into Blender's **API Key** field.
 - Running `apply` with Blender open: ask the user to save and close Blender first.

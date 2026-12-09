@@ -20,6 +20,7 @@ Updated 2026-12-09. Changes to `marso-blender-setup` and `marso-unreal-setup` af
 - **Blender open:** `apply` refuses while another Blender runs. Unit-tested; not run live.
 - **Unreal Engine first:** `scripts/list_engines.ps1` (no Python needed) was run live from `cmd`, PowerShell and Git Bash, and the script's new `engines` mode with the engine's own Python: Unreal Engine 5.7.4 found, with a build on the release page. `check` on throwaway projects reported a project made for 5.6 and an `--engine-root` of another version. A computer with no engine at all, and a read-only project, are unit-tested only.
 - **Unreal `connect`** now refuses until the plugin's server answers on the saved port. Unit-tested; not run live since the change.
+- **Blender in WSL (added 2026-12-10):** setup looks on both sides of a Windows computer with WSL and uses a Blender 5.2.x where it is. `setup_blender.py` reports `wsl`, leaves out Windows programs on the WSL PATH, and gives the server command for a host on Windows (`wsl.exe -d <distro> -e ...`). Run live on Windows 11 with an Ubuntu WSL 2 distribution: the listing commands, and the finding that the WSL PATH held 86 Windows folders. Unit-tested only: the script's WSL detection and tool filter. Not run live: a full setup of a Blender inside WSL, the host entry through `wsl.exe`, and Blender's window through WSLg.
 - Still not scripted: connecting Cursor or Claude Desktop to the Marso Unreal plugin. The Marso Unreal plugin has no macOS or Linux build.
 
 ## Unreal setup

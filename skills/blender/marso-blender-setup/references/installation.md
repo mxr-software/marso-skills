@@ -19,14 +19,62 @@ List every Blender on the computer, run each candidate with `--version`, and tak
 | Windows | `C:\Program Files\Blender Foundation\Blender *\blender.exe`; `%LOCALAPPDATA%\Programs\Blender Foundation\Blender *\blender.exe`; then `where blender` |
 | macOS | `/Applications/Blender*.app/Contents/MacOS/Blender`; `~/Applications/Blender*.app/Contents/MacOS/Blender`; then `which blender` |
 | Linux | `~/blender-*/blender`; `/opt/blender*/blender`; then `which blender` |
+| Windows with WSL, either side | Both sides: see [Blender in WSL](#blender-in-wsl) |
 
 - A folder's name is not proof: `Blender 5.2` can hold 5.2.0 or 5.2.3. Trust `--version`.
 - A `blender` on the PATH is often an older copy. Use it only when it answers 5.2.x.
 - Skip a Microsoft Store copy (its path holds `WindowsApps`), a snap copy (`/snap/`) and a Flatpak copy: they keep their files in a sandbox, and `check` reports them as a problem. A Steam copy updates itself past 5.2; prefer a standard copy.
 
+## Blender in WSL
+
+A Windows computer with WSL has two sides: Windows itself, and Linux inside WSL. Blender can be installed on either, and each side has its own Blender, `uv`, Git, home folder and settings. Look on both sides before deciding anything. A wrong version on one side says nothing about the other.
+
+**Look on the other side too**
+
+- From a Windows shell, list the distributions with `wsl.exe -l -q`. No output, or an error, means no WSL: go on as plain Windows. Leave out `docker-desktop` and `docker-desktop-data`.
+- For each distribution, list the Blenders there, then ask each one its version:
+
+  ```text
+  wsl.exe -d <distro> -e sh -c "ls -d ~/blender-*/blender /opt/blender*/blender 2>/dev/null; command -v blender"
+  wsl.exe -d <distro> -e <blender path> --version
+  ```
+
+  Use `sh -c`, not a login shell: a broken profile line would hide the answer. No output means no Blender in that distribution.
+- From inside WSL (`WSL_DISTRO_NAME` is set, or `/proc/version` holds `microsoft`), use the Linux row of [Find Blender](#find-blender) for this side, and `ls "/mnt/c/Program Files/Blender Foundation/"*/blender.exe` for the Windows side.
+- Inside WSL, the PATH also holds Windows folders. A `blender`, `uv` or `git` that resolves under `/mnt/<drive>/`, or ends in `.exe`, is the Windows one: it does not count as installed on the Linux side. `check` already leaves those out.
+
+**Choose the side**
+
+| The agent runs on | Blender 5.2.x is on | Do this |
+| --- | --- | --- |
+| Windows | Windows | The usual steps. |
+| Windows | WSL only | Set up the Blender in WSL, [through `wsl.exe`](#run-setup-in-wsl-from-windows). Do not install a second Blender on Windows because the one there is the wrong version. |
+| WSL | WSL | The usual Linux steps, with the Linux Blender. Never the `.exe`. |
+| WSL | Windows only | Ask the user: install Blender 5.2.x inside WSL too (the Linux archive in [Install Blender](#install-blender), no administrator rights), or run this setup from an agent on the Windows side. With nobody to answer, report both sides and stop. |
+| either | both | Ask which side the user works in. With nobody to answer, use the side the agent runs on. |
+| either | neither | Install on the side the agent runs on, after the user agrees. |
+
+Tell the user which Blender was chosen and why, and name the other side's Blender in the report as left alone.
+
+Everything then stays on the chosen side: Blender, `uv`, Git, the Blender MCP server folder, and the Cache and Downloads folders. The Blender MCP add-on listens inside that side, and a server on the other side cannot be relied on to reach it.
+
+### Run setup in WSL from Windows
+
+When the agent runs on Windows and the Blender is in WSL, every command goes through `wsl.exe -d <distro> -e`:
+
+1. Turn the script's Windows path into a Linux one: `wsl.exe -d <distro> -e wslpath -a "<skill>\scripts\setup_blender.py"`. It answers a path under `/mnt/<drive>/`.
+2. Run the modes with it: `wsl.exe -d <distro> -e <blender path> --background --python <linux script path> -- check`. The report holds `wsl.inside` true and the distribution's name.
+3. Install `uv` and Git inside WSL when `mcp_server.uv` or `mcp_server.git` is empty, with the Linux commands in [Install uv and Git](#install-uv-and-git), each run as `wsl.exe -d <distro> -e sh -c "<command>"`. A Windows `uv` does not count.
+4. Folders passed with `--cache`, `--downloads` or `--server-dir` are Linux paths. The defaults are in the WSL home folder.
+5. Register the host with `mcp_server.command_from_windows`, not `mcp_server.command`: it is the same server started through `wsl.exe`, which a host on Windows can run.
+6. For the API key, Blender has to open a window from WSL. Check `wsl.exe -d <distro> -e printenv WAYLAND_DISPLAY DISPLAY`: no output means this WSL cannot show windows, so report that and give the user the key steps to do when they next open Blender. Otherwise start `open-prefs` through `Start-Process -FilePath wsl.exe -ArgumentList '-d', '<distro>', '-e', '<blender path>', '--python', '<linux script path>', '--', 'open-prefs'`.
+7. `blender_running` sees only the Blenders in WSL. A Blender open on Windows does not matter to this setup.
+
+When the agent runs inside WSL, none of this is needed: it is a Linux computer, and `mcp_server.command` is the one to register.
+
 ## Install Blender
 
-Do this only when no Blender 5.2.x is found. First tell the user what will happen and wait for a yes: Blender 5.2.x from the Blender Foundation is installed beside any other Blender, and nothing of theirs is removed or updated. With nobody to answer, install nothing; report what is needed.
+Do this only when no Blender 5.2.x is found on either side of a computer with WSL. First tell the user what will happen and wait for a yes: Blender 5.2.x from the Blender Foundation is installed beside any other Blender, and nothing of theirs is removed or updated. With nobody to answer, install nothing; report what is needed.
 
 Never install "the newest Blender": package managers already offer a later series. Pin the version.
 
