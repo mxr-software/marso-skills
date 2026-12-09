@@ -4,21 +4,36 @@
 
 | Piece | Its job | Where it comes from |
 | --- | --- | --- |
-| Unreal Engine | Runs the project. The Marso Unreal plugin loads only in the engine version it was built for. | Epic Games, through the user's own Epic account. This skill never installs it. |
+| Unreal Engine | Runs the project. The Marso Unreal plugin loads only in the engine version it was built for. It must be installed before setup starts. | The Epic Games Launcher, with the user's own Epic account. This skill checks for it first and never installs it. |
 | Marso Unreal plugin | The Marso tab, the library, Create, Retexture and Auto PBR, and the MCP server the Unreal skills use. Windows 64-bit. | The ZIP linked from `https://marso.app/plugins/unreal`. Installing needs no account or key. |
 | The host's server entry | Tells the host where the plugin's MCP server is and gives it the project's token. | `connect`, or the entries **Connect an agent...** shows in the Marso tab. |
 
 The release page shows one **Download ZIP** link for each engine it supports. The file is named `Marso_v<plugin version>_Unreal_v<engine>.zip`, and both its name and its address change with every release. `latest` finds the link by that name; nothing else about the page is relied on. Reports give the file name and version, never the address.
 
+## Is Unreal Engine installed?
+
+Run this first. It needs no Python, changes nothing, and works from `cmd`, PowerShell and a bash shell alike:
+
+```text
+powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>/scripts/list_engines.ps1"
+```
+
+- Each engine prints `ENGINE | <version> | <folder> | <python>`. The last line is always `ENGINES_FOUND <count>`.
+- `ENGINES_FOUND 0` means no Unreal Engine is installed: setup stops there.
+- **No `ENGINES_FOUND` line** means the listing failed (PowerShell blocked, for example). That is "unknown", not "none": ask the user whether Unreal Engine is installed and where, and take its folder as `--engine-root`. With nobody to answer, report that the check could not run and stop.
+- `<python>` is the engine's own Python. Use it to run `scripts/setup_unreal.py`; `engines` then says whether the release page has a build for each engine. `no python` there means that engine cannot run the script: use a `python` on the PATH, or [the steps by hand](#without-a-shell-the-steps-by-hand).
+- An engine the launcher lists but that is no longer on disk is left out.
+- An engine copied in by hand is not listed. The user names its folder, passed as `--engine-root`.
+
 ## What `install` does
 
 `install` changes one thing: the Marso Unreal plugin's folder in the project. In order:
 
-1. It runs the same checks as `check` and stops on any problem: a system other than Windows, no engine for the project, two copies, or a copy in the engine folder. A copy built for another engine stops it too, unless `--update` is given: the update replaces that copy.
+1. It runs the same checks as `check` and stops on any problem: a system other than Windows, no engine for the project, an `--engine-root` of another version than the project's, a project folder it cannot write to, two copies, or a copy in the engine folder. A copy built for another engine stops it too, unless `--update` is given: the update replaces that copy.
 2. It stops if the Unreal editor has this project open, or if an editor is running and its project cannot be read.
 3. With a copy already installed and no `--update`, it changes nothing and says which version is there.
 4. It reads the release page and chooses the newest build for the project's engine. With `--update`, it changes nothing when the page's version is not newer than the installed one.
-5. It downloads the ZIP to a temporary folder and checks it:
+5. It downloads the ZIP to a temporary folder (two tries, 15 minutes at most; the report gives the size) and checks it:
    - every path is inside one `Marso` folder;
    - the plugin's descriptor gives the version in the file name and the project's engine version;
    - prebuilt Windows binaries are present, so no compiler is needed.
@@ -47,7 +62,8 @@ Unreal loads one copy and may warn about the other. `check` lists every copy und
 
 When the host cannot run commands, or the release page shows no ZIP link the script can read, give the user these steps and record each result as user-confirmed.
 
-1. Open `https://marso.app/plugins/unreal` and check that the release is for the project's Unreal Engine version.
-2. Download the ZIP, then close the Unreal editor.
-3. Extract the `Marso` folder from the ZIP into the project's `Plugins` folder. Create the `Plugins` folder if it is missing. For an update, move the old `Marso` folder out of `Plugins` first.
-4. Open the project. If there is no **Marso** button on the toolbar, enable Marso in Edit > Plugins and restart the editor when asked.
+1. Check Unreal Engine is installed: the Epic Games Launcher lists it under **Unreal Engine > Library**. Without it, install it there first.
+2. Open `https://marso.app/plugins/unreal` and check that the release is for the project's Unreal Engine version.
+3. Download the ZIP, then close the Unreal editor. Right-click the ZIP, open **Properties**, tick **Unblock** if it is there, and press OK.
+4. Extract the `Marso` folder from the ZIP into the project's `Plugins` folder. Create the `Plugins` folder if it is missing. For an update, move the old `Marso` folder out of `Plugins` first.
+5. Open the project. If there is no **Marso** button on the toolbar, enable Marso in Edit > Plugins and restart the editor when asked.

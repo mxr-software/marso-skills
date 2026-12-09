@@ -223,7 +223,7 @@ The scene stays editable: replace furniture, change finishes or build another la
 
 **Make assets in Blender, lay out levels in Unreal.** The Marso Unreal plugin is in beta, for Unreal Engine 5.7 on Windows. These skills install it into your project from [its release page](https://marso.app/plugins/unreal), connect an agent to its own MCP server, find and import Marso library assets, and place them as actors in a level. Each asset is imported once; forty crates are forty actors on one mesh, and a Retexture of a mesh already in the project arrives as one of its looks. A set piece planned and made in Blender is placed from the same placement list, the right way round, then lit and shot as stills.
 
-Generation, modelling and Retexture stay in Blender. Setup asks you for two things: to close the Unreal editor while the plugin goes in, and to paste your Marso API key into the editor.
+Generation, modelling and Retexture stay in Blender. Unreal Engine 5.7 must already be installed; setup checks that first. It then asks you for two things: to close the Unreal editor while the plugin goes in, and to paste your Marso API key (from [marso.app/dashboard/api-keys](https://marso.app/dashboard/api-keys)) into the editor.
 
 **No plugin? One model still travels.** [Blender to Unreal](skills/unreal/marso-blender-to-unreal/SKILL.md) takes one Blender model with its PBR maps into any Unreal project as a Static Mesh with materials, using only Blender and Unreal's own Python. It checks the faults that arrive without an error: flipped faces, the wrong UV layer, scale, normal maps and data maps.
 
@@ -242,7 +242,7 @@ Generation, modelling and Retexture stay in Blender. Setup asks you for two thin
 
 ## Get started
 
-You need a Marso account for cloud generation, texturing and your library, and Blender 5.2 or later; the setup skill in step 2 can install Blender for you on Windows and macOS. Installing the skills supplies workflow instructions; step 2 connects the tools.
+You need a Marso account for cloud generation, texturing and your library, and Blender 5.2.x; the setup skill in step 2 installs it for you, beside any other Blender, if you do not have it. Installing the skills supplies workflow instructions; step 2 connects the tools.
 
 ### 1. Install the skills 📦
 
@@ -289,7 +289,7 @@ Setup runs commands on your computer, so use an assistant that can run them, suc
 | Codex | `$marso-blender-setup` |
 | Any other assistant | "Set up Blender for Marso." |
 
-The assistant installs Blender if it is missing (after asking; Windows and macOS), the Marso add-on and the official Blender MCP, turns on Online Access, sets the add-on's folders and connection switches, and connects itself to Blender. You do one thing: create an API key at [marso.app](https://marso.app/dashboard/api-keys), paste it into Blender when asked, and say **next**. Setup never generates anything. [What it changes →](docs/blender-setup.md)
+The assistant installs Blender 5.2.x if you have none (after asking), uv and Git if they are missing, the Marso add-on and the official Blender MCP, turns on Online Access, sets the add-on's folders and connection switches, and connects itself to Blender. You do one thing: create an API key at [marso.app/dashboard/api-keys](https://marso.app/dashboard/api-keys), paste it into Blender when asked, and say **next**. Setup never generates anything. [What it changes →](docs/blender-setup.md)
 
 ### 3. Make something—and understand it
 
@@ -361,7 +361,7 @@ Rerun the skills installation command with the same agent and scope, or update t
 
 | Skill | What it does |
 | --- | --- |
-| [marso-blender-setup](skills/blender/marso-blender-setup/SKILL.md) | Set up Blender for Marso in one go (Blender itself if missing, add-on, Blender MCP, settings, API key), then update and troubleshoot it. |
+| [marso-blender-setup](skills/blender/marso-blender-setup/SKILL.md) | Set up Blender for Marso in one go (Blender 5.2.x if missing, uv, add-on, Blender MCP, settings, API key), then update and troubleshoot it. |
 | [marso-blender-asset](skills/blender/marso-blender-asset/SKILL.md) | Model editable all-quad assets from briefs, dimensions and images. |
 | [marso-blender-reference](skills/blender/marso-blender-reference/SKILL.md) | Find reference images and compare a model's shape against them side by side. |
 | [marso-blender-uv](skills/blender/marso-blender-uv/SKILL.md) | Unwrap a model into a checked UV atlas, one for each texture target, with checker and stretch review. |

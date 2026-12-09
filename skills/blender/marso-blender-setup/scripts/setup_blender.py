@@ -4,11 +4,15 @@ Run it with Blender's own Python, from a shell, while no Blender window is open:
 
     blender --background --python setup_blender.py -- check
     blender --background --python setup_blender.py -- apply [--cache DIR] [--downloads DIR] [--server-dir DIR]
-                                                            [--marso-zip FILE] [--mcp-zip FILE]
+                                                            [--marso-zip FILE] [--mcp-zip FILE] [--uv FILE]
+                                                            [--git FILE] [--allow-open]
     blender --background --python setup_blender.py -- verify
     blender --python setup_blender.py -- open-prefs
 
 `check` changes nothing. `apply` installs what is missing and sets what is unset, then saves the preferences.
+Only Blender 5.2.x is set up: any other version gets a short report that says so, and nothing else is read.
+`--uv` and `--git` name those tools when they are not on the PATH. `apply` refuses while another Blender is
+running, unless `--allow-open` says the user confirmed no Blender window is open.
 `verify` adds one read of the account's credit balance, which spends nothing. `open-prefs` (without
 `--background`) starts Blender with its Preferences open at the Marso add-on, ready for the API key.
 
@@ -17,6 +21,7 @@ is never printed: the report says only whether one is stored and, after `verify`
 """
 from __future__ import annotations
 
+import glob
 import json
 import os
 import pathlib
@@ -34,6 +39,7 @@ MCP_GIT = "https://projects.blender.org/lab/blender_mcp.git"
 MCP_SERVER_DIR = "blender_mcp"
 MCP_PORT = 9876
 CONTROL_SERVER_PORT = 9885
+BLENDER_SERIES = (5, 2)
 REPORT_PREFIX = "SETUP_JSON "
 MODES = ("check", "apply", "verify", "open-prefs")
 
@@ -46,12 +52,16 @@ def parse_args(argv: list[str]) -> dict:
     """Read the arguments after Blender's `--`. Unknown or missing values raise ValueError."""
     if not argv or argv[0] not in MODES:
         raise ValueError(f"mode must be one of {', '.join(MODES)}")
-    args = {"mode": argv[0], "cache": "", "downloads": "", "server_dir": "", "marso_zip": "", "mcp_zip": ""}
+    args = {"mode": argv[0], "cache": "", "downloads": "", "server_dir": "", "marso_zip": "", "mcp_zip": "",
+            "uv": "", "git": "", "allow_open": False}
     flags = {"--cache": "cache", "--downloads": "downloads", "--server-dir": "server_dir",
-             "--marso-zip": "marso_zip", "--mcp-zip": "mcp_zip"}
+             "--marso-zip": "marso_zip", "--mcp-zip": "mcp_zip", "--uv": "uv", "--git": "git"}
     rest = argv[1:]
     while rest:
         flag = rest.pop(0)
+        if flag == "--allow-open":
+            args["allow_open"] = True
+            continue
         if flag not in flags:
             raise ValueError(f"unknown option {flag}")
         if not rest or rest[0].startswith("--"):
@@ -94,6 +104,104 @@ def setting_source(stored: str, environment: str) -> tuple[str, str]:
     return "", "none"
 
 
+def series_name() -> str:
+    return ".".join(str(part) for part in BLENDER_SERIES)
+
+
+def blender_fit(version: tuple) -> str:
+    """How a Blender version sits against the supported series: ok, older or newer."""
+    series = tuple(version[:2])
+    if series == BLENDER_SERIES:
+        return "ok"
+    return "older" if series < BLENDER_SERIES else "newer"
+
+
+def blender_source(binary: str, env: dict) -> str:
+    """Where this Blender came from, when its path tells: store, snap, flatpak, steam, else standard."""
+    path = binary.replace("\\", "/").lower()
+    if "/windowsapps/" in path:
+        return "store"
+    if path.startswith("/snap/") or env.get("SNAP_NAME", "").lower() == "blender":
+        return "snap"
+    if env.get("FLATPAK_ID", "").lower() == "org.blender.blender" or path.startswith("/app/"):
+        return "flatpak"
+    if "/steamapps/" in path:
+        return "steam"
+    return "standard"
+
+
+SOURCE_PROBLEMS = {
+    "store": "this Blender is the Microsoft Store copy, which keeps its files in a sandbox",
+    "snap": "this Blender is the snap copy, which keeps its files in a sandbox",
+    "flatpak": "this Blender is the Flatpak copy, which keeps its files in a sandbox",
+}
+
+
+def tool_candidates(name: str, system: str, home: str, env: dict) -> list[str]:
+    """Where an installer puts `uv` or `git` when the PATH of this process has not caught up yet."""
+    if system == "Windows":
+        join = pathlib.PureWindowsPath
+        local = env.get("LOCALAPPDATA") or str(join(home, "AppData", "Local"))
+        programs = env.get("ProgramFiles") or "C:\\Program Files"
+        if name == "uv":
+            # The last entry is a pattern: winget keeps the file there when it cannot make a link.
+            places = [join(home, ".local", "bin", "uv.exe"), join(local, "Microsoft", "WinGet", "Links", "uv.exe"),
+                      join(home, ".cargo", "bin", "uv.exe"),
+                      join(local, "Microsoft", "WinGet", "Packages", "astral-sh.uv_*", "uv.exe")]
+        else:
+            places = [join(programs, "Git", "cmd", "git.exe"), join(local, "Programs", "Git", "cmd", "git.exe")]
+    else:
+        join = pathlib.PurePosixPath
+        places = [join(home, ".local", "bin", name), join("/opt/homebrew/bin", name), join("/usr/local/bin", name),
+                  join("/usr/bin", name)]
+        if name == "uv":
+            places.insert(1, join(home, ".cargo", "bin", "uv"))
+    return [str(place) for place in places]
+
+
+def find_tool(name: str, requested: str = "") -> str:
+    """The full path of `uv` or `git`: the one asked for, the PATH, then the usual install places."""
+    if requested.strip():
+        return requested if os.path.isfile(requested) else ""
+    found = shutil.which(name)
+    if found and (name != "git" or git_works(found)):
+        return found
+    for place in tool_candidates(name, platform.system(), str(pathlib.Path.home()), dict(os.environ)):
+        for match in (sorted(glob.glob(place)) if "*" in place else [place]):
+            if os.path.isfile(match) and (name != "git" or git_works(match)):
+                return match
+    return ""
+
+
+def git_works(git: str) -> bool:
+    """False for macOS's placeholder `git`, which only offers to install the Command Line Tools."""
+    if not git or platform.system() != "Darwin" or os.path.realpath(git) != "/usr/bin/git":
+        return bool(git)
+    try:
+        return subprocess.run(["xcode-select", "-p"], capture_output=True, timeout=15).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def other_blenders(listing: str, system: str, own: set) -> list[int]:
+    """Process ids of running Blenders in a `tasklist` CSV or `ps -axo pid=,comm=` listing, without `own`."""
+    found = []
+    for line in listing.splitlines():
+        if system == "Windows":
+            cells = [cell.strip().strip('"') for cell in line.split('","')]
+            if len(cells) < 2 or cells[0].lower() != "blender.exe":
+                continue
+            pid = cells[1]
+        else:
+            parts = line.split(None, 1)
+            if len(parts) < 2 or parts[1].strip().rsplit("/", 1)[-1].lower() != "blender":
+                continue
+            pid = parts[0]
+        if pid.isdigit() and int(pid) not in own:
+            found.append(int(pid))
+    return found
+
+
 def missing_steps(report: dict) -> list[str]:
     """What is still not set up, in the order the skill finishes it."""
     missing = []
@@ -115,14 +223,19 @@ def missing_steps(report: dict) -> list[str]:
         missing.append("mcp_auto_start")
     if not server["present"]:
         missing.append("mcp_server")
+    if not server["present"] and not server.get("git", True):
+        missing.append("git")
     if not server["uv"]:
         missing.append("uv")
     return missing
 
 
-def server_command(server_dir: str) -> list[str]:
-    """The command a host runs to start the Blender MCP server, as Blender Lab documents it."""
-    return ["uv", "--directory", str(pathlib.Path(server_dir, "mcp")), "run", "blender-mcp"]
+def server_command(server_dir: str, uv: str = "") -> list[str]:
+    """The command a host runs to start the Blender MCP server, as Blender Lab documents it.
+
+    `uv` is written as its full path when known: a host started before uv was installed has no `uv` on its PATH.
+    """
+    return [uv or "uv", "--directory", str(pathlib.Path(server_dir, "mcp")), "run", "blender-mcp"]
 
 
 def emit(report: dict) -> None:
@@ -178,7 +291,37 @@ def default_server_dir() -> str:
     return str(pathlib.Path.home() / MCP_SERVER_DIR)
 
 
-def read_state(server_dir: str = "") -> dict:
+def running_blenders() -> list[int]:
+    """Process ids of other running Blenders. This process and its parents are left out."""
+    system = platform.system()
+    command = (["tasklist", "/FI", "IMAGENAME eq blender.exe", "/FO", "CSV", "/NH"] if system == "Windows"
+               else ["ps", "-axo", "pid=,comm="])
+    try:
+        listing = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                 timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    own = {os.getpid(), os.getppid()}
+    return other_blenders(listing, system, own)
+
+
+def unsupported_report() -> dict | None:
+    """A short report for a Blender outside the supported series, or None when this Blender fits.
+
+    Nothing else is read: older Blenders lack the preferences and commands the rest of the script uses.
+    """
+    import bpy
+    fit = blender_fit(tuple(bpy.app.version))
+    if fit == "ok":
+        return None
+    return {"blender": bpy.app.version_string, "blender_path": bpy.app.binary_path, "blender_supported": False,
+            "blender_fit": fit, "blender_series": series_name(), "actions": [], "missing": ["blender_version"],
+            "problems": [f"this Blender is {bpy.app.version_string}, which is {fit} than {series_name()}: "
+                         f"Marso setup needs Blender {series_name()}.x, installed beside this one"],
+            "ready": False}
+
+
+def read_state(server_dir: str = "", uv: str = "", git: str = "") -> dict:
     """Everything `check` reports. Reads preferences only; changes nothing."""
     import bpy
     found = _find_addons()
@@ -218,22 +361,34 @@ def read_state(server_dir: str = "") -> dict:
         mcp.update({"auto_start": bool(mcp_prefs.use_autostart), "port": int(mcp_prefs.port)})
 
     folder = server_dir or default_server_dir()
+    uv_path, git_path = find_tool("uv", uv), find_tool("git", git)
+    source = blender_source(bpy.app.binary_path, dict(os.environ))
+    others = running_blenders()
     report = {
         "blender": bpy.app.version_string,
         "blender_path": bpy.app.binary_path,
+        "blender_supported": True,
+        "blender_series": series_name(),
+        "blender_source": source,
+        "blender_running": others,
         "online_access": bool(bpy.context.preferences.system.use_online_access),
         "marso": marso,
         "mcp": mcp,
         "mcp_server": {"dir": folder, "present": os.path.isfile(os.path.join(folder, "mcp", "pyproject.toml")),
-                       "uv": shutil.which("uv") or "", "command": server_command(folder)},
+                       "uv": uv_path, "git": git_path, "command": server_command(folder, uv_path)},
         "problems": [],
     }
+    if source in SOURCE_PROBLEMS:
+        report["problems"].append(f"{SOURCE_PROBLEMS[source]}; install the standard Blender {series_name()}.x "
+                                  "beside it and run setup with that one")
+    if uv and not uv_path:
+        report["problems"].append(f"--uv {uv} is not a file")
+    if git and not git_path:
+        report["problems"].append(f"--git {git} is not a file")
     if len(marso_names) > 1:
         report["problems"].append(f"more than one Marso add-on is installed: {', '.join(marso_names)}")
     if len(mcp_names) > 1:
         report["problems"].append(f"more than one Blender MCP add-on is installed: {', '.join(mcp_names)}")
-    if bpy.app.version < (5, 2, 0):
-        report["problems"].append("Blender 5.2 or later is needed")
     report["missing"] = missing_steps(report)
     report["ready"] = not report["missing"] and not report["problems"]
     return report
@@ -317,15 +472,17 @@ def install_mcp_addon(zip_path: str, release: tuple[str, str] | None, work: str,
         problems.append(f"could not install the Blender MCP add-on: {_last_line(result)}")
 
 
-def install_mcp_server(server_dir: str, release: tuple[str, str] | None, actions: list, problems: list) -> None:
+def install_mcp_server(server_dir: str, release: tuple[str, str] | None, actions: list, problems: list,
+                       git: str = "") -> None:
     """Clone Blender Lab's MCP server, at the release tag, into `server_dir`, as Blender Lab documents."""
     if os.path.isfile(server_dir) or (os.path.isdir(server_dir) and os.listdir(server_dir)):
-        problems.append(f"{server_dir} exists but holds no Blender MCP server; choose another --server-dir")
+        problems.append(f"{server_dir} exists but holds no Blender MCP server, so it was left alone; run apply "
+                        f"again with --server-dir {server_dir}_marso")
         return
     if release is None:
         problems.append("could not read the Blender MCP release, so its server was not downloaded")
         return
-    git = shutil.which("git")
+    git = git or find_tool("git")
     if not git:
         problems.append("git is not installed, so the Blender MCP server was not downloaded")
         return
@@ -399,10 +556,14 @@ def turn_on_online_access() -> tuple[list, list]:
 def run_apply(args: dict) -> dict:
     """Install what is missing (each install in its own Blender process), then configure in a fresh one."""
     import bpy
-    state = read_state(args["server_dir"])
+    state = read_state(args["server_dir"], args.get("uv", ""), args.get("git", ""))
     actions, problems = [], list(state["problems"])
+    if state["blender_running"] and not args.get("allow_open"):
+        problems.append("a Blender is running, and an open Blender window overwrites these settings when it "
+                        "quits: close Blender and run apply again (or add --allow-open once the user confirms "
+                        "no Blender window is open)")
     if problems:
-        return {**state, "actions": actions, "problems": problems}
+        return {**state, "actions": actions, "problems": problems, "ready": False}
     server_dir = state["mcp_server"]["dir"]
     with tempfile.TemporaryDirectory() as work:
         if not state["marso"]["installed"]:
@@ -419,7 +580,7 @@ def run_apply(args: dict) -> dict:
         if not state["mcp_server"]["present"]:
             if state["mcp"]["installed"] and state["mcp"]["version"]:
                 release = (f"v{state['mcp']['version']}", "")  # the server matches the add-on already there
-            install_mcp_server(server_dir, release, actions, problems)
+            install_mcp_server(server_dir, release, actions, problems, state["mcp_server"]["git"])
 
     # This process loaded the preferences before the installs, so fresh Blenders set and save them, in two runs.
     # The first is offline: turning on Connect to Marso Agents would otherwise connect out from this short run
@@ -441,7 +602,7 @@ def run_apply(args: dict) -> dict:
         problems += [p for p in settings.get("problems", []) if p not in problems]
     if result is None:
         problems.append(f"could not turn on Allow Online Access: {_last_line(online)}")
-        result = read_state(server_dir)
+        result = read_state(server_dir, args.get("uv", ""), args.get("git", ""))
     actions += result.pop("actions", [])
     problems += [p for p in result.get("problems", []) if p not in problems]
     result.update({"actions": actions, "problems": problems})
@@ -500,7 +661,7 @@ def main(argv: list[str]) -> int:
     if argv[:1] in (["configure-json"], ["online-json"]):
         args = json.loads(argv[1])
         actions, problems = configure(args) if argv[0] == "configure-json" else turn_on_online_access()
-        report = read_state(args["server_dir"])
+        report = read_state(args["server_dir"], args.get("uv", ""), args.get("git", ""))
         report.update({"actions": actions, "problems": report["problems"] + problems})
         emit(report)
         return 0
@@ -510,6 +671,9 @@ def main(argv: list[str]) -> int:
         emit({"error": str(error), "usage": __doc__.strip().splitlines()[2:7]})
         return 2
     if args["mode"] == "open-prefs":
+        if blender_fit(tuple(bpy.app.version)) != "ok":
+            emit({"error": f"this Blender is {bpy.app.version_string}; Marso setup needs Blender {series_name()}.x"})
+            return 2
         if bpy.app.background:
             emit({"error": "open-prefs needs a Blender window: run it without --background"})
             return 2
@@ -518,10 +682,14 @@ def main(argv: list[str]) -> int:
     if not bpy.app.background:
         emit({"error": f"{args['mode']} runs in the background: add --background"})
         return 2
+    report = unsupported_report()
+    if report is not None:
+        emit(report)
+        return 1
     if args["mode"] == "apply":
         report = run_apply(args)
     else:
-        report = read_state(args["server_dir"])
+        report = read_state(args["server_dir"], args["uv"], args["git"])
         if args["mode"] == "verify":
             report["api_key"] = verify_key(report)
             if report["api_key"] != "valid":

@@ -13,11 +13,12 @@ The token is a secret. The user pastes it, or the host reads it from an environm
 
 ## Claude Code
 
-Run `scripts/setup_unreal.py connect --project <project> --host claude-code`. It reads the port the server last used and the project's token file, and registers the server as `marso-unreal` for the user, without printing the token. It needs the project to have been opened once with the Marso Unreal plugin, and the `claude` command on the PATH.
+Run `scripts/setup_unreal.py connect --project <project> --host claude-code`. It reads the port the server last used and the project's token file, and registers the server as `marso-unreal` for the user, without printing the token. It needs the project open in Unreal with the server answering (`server.listening` true in `check`), and the `claude` command on the PATH.
 
 - `--scope local` registers it for the current folder only; `--name` gives it another name.
 - If the host already has a server of that name, `connect` stops. Ask the user before running it again with `--replace`.
 - `host.registered` true in the report means the host accepted it. The tools appear in a new session.
+- If the server later moves to another port, run `connect` again with `--replace`, after asking.
 
 Without a shell, the user runs the one-line command from **Connect an agent...** in a terminal, or adds the `.mcp.json` entry to the project. The command has this form:
 
@@ -35,7 +36,7 @@ Add the server to Codex's `config.toml` and keep the token in an environment var
 
 ```toml
 [mcp_servers.marso-unreal]
-url = "http://127.0.0.1:9887/mcp"
+url = "http://127.0.0.1:<port>/mcp"
 bearer_token_env_var = "MARSO_UNREAL_TOKEN"
 startup_timeout_sec = 60
 tool_timeout_sec = 120
@@ -47,7 +48,7 @@ Set `MARSO_UNREAL_TOKEN` from the token file in the shell that starts Codex. In 
 $env:MARSO_UNREAL_TOKEN = (Get-Content -Raw "<Project>\Saved\Marso\mcp_token.txt").Trim()
 ```
 
-Change the port in `url` when the server is not on 9887.
+`<port>` is `server.port` from `check`, read while the project is open; do not assume 9887. Start a new Codex session afterwards.
 
 ## Other hosts
 

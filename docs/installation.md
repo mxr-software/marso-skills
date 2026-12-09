@@ -90,7 +90,7 @@ These are recommended combinations of existing folders, not separate packages. I
 
 The two scene skills run Python scripts from their own folders and need Python 3.10+ with Pillow (`pip install Pillow`) and a host that can run shell commands and look at local images. They need no application connection or network access. `marso-blender-scene-assets` and `marso-blender-place-scene` run standard-library Python scripts and need Blender with the official MCP and a Marso add-on that provides the scene commands they name.
 
-The four scene skills are included on `main`. The decomposition/graph workflow runs locally with the agent; it does not require Marso's Detect Objects service. Use **Marso 1.21.2 or later on Blender 5.2 or later**. The setup skill checks the loaded scene-generation/import commands; a separate development build is not required. See [Blender setup](blender-setup.md) and [compatibility](compatibility.md). Each scene folder has its own proprietary licence permitting installation and use with Marso; its terms apply separately from the Apache-2.0 skills.
+The four scene skills are included on `main`. The decomposition/graph workflow runs locally with the agent; it does not require Marso's Detect Objects service. Use **Marso 1.21.2 or later on Blender 5.2.x**. The setup skill checks the loaded scene-generation/import commands; a separate development build is not required. See [Blender setup](blender-setup.md) and [compatibility](compatibility.md). Each scene folder has its own proprietary licence permitting installation and use with Marso; its terms apply separately from the Apache-2.0 skills.
 
 If you prefer to install from a local checkout, run these commands in your working project directory:
 
@@ -188,7 +188,7 @@ Ask your assistant to use the skill by name and describe the result you want. Ch
 
 The application skills are under `skills/blender/`: `marso-blender-setup`, `marso-blender-asset`, `marso-blender-reference`, `marso-blender-uv`, `marso-blender-texture`, `marso-blender-kit` and `marso-blender-compose` for modelling, references, UVs, texturing and modular work, and `marso-blender-scene-assets` and `marso-blender-place-scene` for rebuilding a photographed room. Install the ones you need; the scene pair also needs `marso-scene-decompose` and `marso-scene-graph` from `skills/core/`. The application-independent `marso` entry skill is under `skills/core/`. Collections for other applications are not yet included.
 
-After installation, type `/marso-blender-setup` (`/marso:marso-blender-setup` with the Claude Code plugin, `$marso-blender-setup` in Codex), or ask "Set up Blender for Marso." It installs and configures everything it can and asks you only for your API key.
+After installation, type `/marso-blender-setup` (`/marso:marso-blender-setup` with the Claude Code plugin, `$marso-blender-setup` in Codex), or ask "Set up Blender for Marso." It installs and configures everything it can (Blender 5.2.x if you have none, uv, Git, the add-on and the Blender MCP) and asks you only for your API key, which you create at [marso.app/dashboard/api-keys](https://marso.app/dashboard/api-keys).
 
 For the Blender add-on, enable **Allow Online Access**, open **Preferences → Get Extensions → Add Remote Repository**, paste `https://marso.app/plugins/blender/repo/index.json` with the access token left empty, then search for **Marso** and install it. It updates itself from the same repository with one click in the Marso panel. [Marso installation guide](https://marso.app/plugins/blender)
 

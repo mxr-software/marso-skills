@@ -6,13 +6,13 @@ The Marso Unreal plugin is in beta, for Unreal Engine 5.7 on Windows 64-bit. It 
 
 > Use marso-unreal-setup to set up Marso in my Unreal project at D:\Work\Harbour. Install the plugin, connect yourself and check it without spending credits.
 
-The agent then:
+Unreal Engine must already be installed, from the Epic Games Launcher with your own account. The agent then:
 
-1. checks the project, its engine version and whether the plugin is already there;
+1. checks that Unreal Engine is installed in a version the plugin is built for, and stops with the version to install if it is not; then checks the project and whether the plugin is already there;
 2. reads the release page, tells you which file it will download, and asks you to save your work and close the Unreal editor;
 3. puts the plugin in the project's `Plugins` folder and opens the project again;
 4. connects itself to the plugin's MCP server (in Claude Code it does this itself; for other agents, see [Connect by hand](#connect-by-hand));
-5. gives you the steps to create a Marso API key and paste it into Editor Preferences > Plugins > Marso;
+5. asks you to create a Marso API key at [marso.app/dashboard/api-keys](https://marso.app/dashboard/api-keys) and paste it into Editor Preferences > Plugins > Marso;
 6. in a new session, checks the connection, your account and your Marso projects without spending credits.
 
 It changes only the plugin's folder in that one project. An update keeps the old copy under the project's `Saved/Marso/plugin-backup`. It never installs Unreal Engine: that comes from Epic Games, with your own account.
@@ -21,7 +21,7 @@ To update later, ask: "Update the Marso Unreal plugin in my Harbour project."
 
 ## Install by hand
 
-1. On the release page, check the release is for your Unreal Engine version and download the ZIP. Close the Unreal editor.
+1. On the release page, check the release is for your Unreal Engine version and download the ZIP. Close the Unreal editor. Right-click the ZIP, open **Properties** and tick **Unblock** if it is there.
 2. Extract the `Marso` folder into your project's `Plugins` folder. Create `Plugins` if it is missing.
 3. Open the project. If there is no **Marso** button on the toolbar, enable Marso in Edit > Plugins and restart the editor when asked.
 
@@ -54,7 +54,7 @@ The agent reports the Marso Unreal plugin and Unreal versions, the open level, w
 - **Two editors open:** the second takes the next free port (9888, and so on). Use the port shown under **Agents on this computer** in the editor you mean.
 - **Another project:** each Unreal project has its own token. Give the agent the open project's token.
 - **No Marso button:** the Marso Unreal plugin is not installed or not enabled in this project. Check the project's `Plugins` folder and Edit > Plugins.
-- **No API key:** enter it in Editor Preferences > Plugins > Marso, press **Save**, then **Test connection**.
+- **No API key:** create one at [marso.app/dashboard/api-keys](https://marso.app/dashboard/api-keys) and enter it in Editor Preferences > Plugins > Marso, press **Save**, then **Test connection**.
 
 `marso-unreal-setup` works through these checks with you.
 

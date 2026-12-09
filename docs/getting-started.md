@@ -6,7 +6,7 @@ Marso skills are publicly available for anyone to install and use. [Install the 
 
 Start with `/marso-blender-setup` (`/marso:marso-blender-setup` with the Claude Code plugin, `$marso-blender-setup` in Codex), or ask: "Set up Blender for Marso."
 
-The assistant installs the Marso add-on and the official Blender MCP, configures them, and connects itself to Blender. It then asks you to create an API key on marso.app and paste it into Blender; say **next** when it is in. Enter the key in Blender, never in chat. Setup itself does not generate assets.
+The assistant installs Blender 5.2.x if you have none, the Marso add-on, the official Blender MCP and the two tools it needs (uv and Git), configures them, and connects itself to Blender. It then asks you to create an API key at [marso.app/dashboard/api-keys](https://marso.app/dashboard/api-keys) and paste it into Blender; say **next** when it is in. Enter the key in Blender, never in chat. Setup itself does not generate assets.
 
 Then give the assistant your brief, for example:
 
@@ -16,7 +16,7 @@ Say **model** when you want editable, structured geometry; say **generate** when
 
 For newly modelled assets, the assistant shows neutral-clay previews and waits for you to approve the model before Marso texturing. You can request geometry changes at that point, or explicitly ask it to proceed without review. Existing assets you directly ask to retexture do not need an extra model-approval step.
 
-The public collection covers setup, asset modelling, texturing, modular kits and scene workflows. Use Marso 1.21.2 or later with Blender 5.2 or later. Start with the [Blender connection guide](blender-setup.md), then try the [learning prompts and advanced recipes](workflows.md).
+The public collection covers setup, asset modelling, texturing, modular kits and scene workflows. Use Marso 1.21.2 or later with Blender 5.2.x. Start with the [Blender connection guide](blender-setup.md), then try the [learning prompts and advanced recipes](workflows.md).
 
 ## Start with a small task
 

@@ -15,10 +15,11 @@ This skill gets one Unreal project ready for every Marso Unreal skill, doing as 
 - connects the host to that server;
 - checks the connection, the Marso account and the project without spending credits, and fixes connection faults.
 
-The user does two things: closes the Unreal editor before an install, and pastes a Marso API key into the editor. The skill walks them through both and waits for "next".
+Unreal Engine must already be installed: the skill checks that first and stops when it is not. The user does two things: closes the Unreal editor before an install, and pastes a Marso API key into the editor. The skill walks them through both and waits for "next".
 
 Hard rules:
 
+- **Unreal Engine first.** Before anything else, confirm an Unreal Engine the Marso Unreal plugin is built for is installed. With none, say which version is needed and stop: nothing is downloaded, opened or connected.
 - **The release page is the only source.** The ZIP's name and address change with every release, so read the page each time through `scripts/setup_unreal.py`. Never keep, guess or reuse a ZIP address.
 - **Windows and the page's engine only.** The Marso Unreal plugin is built for Windows 64-bit and for the Unreal Engine version the page names. Report any other system or engine and install nothing. This skill never installs or changes Unreal Engine itself, and never changes a project's engine version.
 - **One project, and only its `Plugins` folder.** The skill keeps the project's content, settings and open level as they are. An update keeps the old copy.
@@ -26,7 +27,7 @@ Hard rules:
 
 Level work after setup belongs to `marso-unreal-level`, and library work to `marso-unreal-library`, each when installed. Without them, hand back a checked connection and name what is left.
 
-`scripts/setup_unreal.py` does the work on disk. Run it from a shell with any Python 3.9 or later; Unreal Engine ships one at `<engine>\Engine\Binaries\ThirdParty\Python3\Win64\python.exe`, where `<engine>` is usually `C:\Program Files\Epic Games\UE_<version>`:
+`scripts/setup_unreal.py` does the work on disk. Run it from a shell with the Python that ships inside Unreal Engine, `<engine>\Engine\Binaries\ThirdParty\Python3\Win64\python.exe`; [step 1](#1-check-what-is-there) finds `<engine>`. A `python` 3.9 or later on the PATH works too, but do not count on one being there:
 
 ```text
 <python> <skill>/scripts/setup_unreal.py check --project <project>
@@ -39,6 +40,7 @@ Level work after setup belongs to `marso-unreal-level`, and library work to `mar
 | Request | Do this | Read first |
 | --- | --- | --- |
 | Any Unreal request in a new session | [Find the Marso Unreal plugin](#find-the-marso-unreal-plugin) | nothing |
+| Is Unreal Engine installed? | [Check](#1-check-what-is-there), step 1 | nothing |
 | Set up Unreal for Marso, or install the Marso Unreal plugin | All of [Check](#1-check-what-is-there) to [Check without spending](#5-check-without-spending) | [installation](references/installation.md) |
 | Update the Marso Unreal plugin | [Install or update](#2-install-or-update-the-plugin) with `--update` | [installation](references/installation.md) |
 | The host has no Marso Unreal tools | [Connect the host](#3-open-the-project-and-connect-the-host) | [hosts](references/hosts.md) |
@@ -58,11 +60,16 @@ Done when `marso_state` answers, or the next section is named.
 
 ## 1. Check what is there
 
-1. Find the project: the `.uproject` the user named, else the one in the working folder. With neither, ask which project; with nobody to answer, report that no Unreal project was named and stop.
-2. Find a Python: `python` on the PATH, else the one inside the engine folder. With no shell, use [the steps by hand](references/installation.md#without-a-shell-the-steps-by-hand).
-3. Run `check`. Record `project.engine`, `plugin`, `editor` and `server`.
+1. Confirm Unreal Engine is installed, before asking for a project. On Windows, run `powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>/scripts/list_engines.ps1"`. [The script](scripts/list_engines.ps1) needs no Python, prints one `ENGINE | <version> | <folder> | <python>` line for each installed engine, and ends with `ENGINES_FOUND <count>` ([details](references/installation.md#is-unreal-engine-installed)).
+   - **No `ENGINES_FOUND` line:** the listing failed, which is not the same as no engine. Ask the user whether Unreal Engine is installed and where; with nobody to answer, report that the check could not run and stop.
+   - **`ENGINES_FOUND 0`:** no Unreal Engine is installed. Tell the user that Marso needs Unreal Engine, in the version the page `https://marso.app/plugins/unreal` names, and that it comes from the Epic Games Launcher with their own Epic account. Ask them to install it and run setup again. Stop: install nothing, and never drive the launcher. If the user says an engine is installed somewhere unusual (built from source, or copied in), take its folder as `--engine-root`.
+   - **An `ENGINE` line:** run `engines` with the `<python>` it gives (no project needed), quoting the path, which holds spaces. Each entry in `engines` has `plugin_build`: true when the release page has a build for that engine. `missing` holding `unreal_engine` means no installed engine has one: give the user the `problems` line, which names the version to install, and stop.
+   - Not Windows: the Marso Unreal plugin is built for Windows 64-bit only. Say so and stop.
+2. Find the project: the `.uproject` the user named, else the one in the working folder. With neither, ask which project. If the user has no project yet, they create one in the Epic Games Launcher or the Unreal editor (any template, in an engine version from step 1) and run setup again. With nobody to answer, report that no Unreal project was named and stop.
+3. Run `check`. Record `project.engine`, `plugin`, `editor` and `server`, and pass on each line in `notes`. With no shell, use [the steps by hand](references/installation.md#without-a-shell-the-steps-by-hand).
 4. Act on what it reports:
-   - `missing` holds `unreal_engine`: no installed engine opens this project. Tell the user which version the project asks for and that Unreal Engine comes from Epic Games, with their own account. Stop.
+   - `missing` holds `unreal_engine`: no installed engine opens this project. The `problems` line names the version the project is made for and the versions installed. Give it to the user and stop; never change the project's engine version to fit.
+   - `problems` says the project folder cannot be written to: the user moves the project or fixes the folder. Stop.
    - `problems` names two copies: stop and ask the user which to keep ([installation](references/installation.md#two-copies)). With nobody to answer, report both and change nothing.
    - `missing` holds `marso_plugin`: go to [Install or update](#2-install-or-update-the-plugin).
    - `missing` holds `plugin_enabled`: the project switches the plugin off by name. The user enables it in Edit > Plugins; with nobody to answer, report it and stop.
@@ -84,7 +91,7 @@ Done when `plugin.version` equals the release's `version` and `plugin.copies` ho
 
 1. Run `open --project <project>`. It starts the Unreal editor on the project as its own process. The first start with the plugin takes a few minutes. If Unreal asks to rebuild Marso, the build does not match the engine: the user answers no, and the fault goes to [Fix a fault](#fix-a-fault).
 2. Run `check` again until `server.listening` is true, waiting about 30 seconds between tries, for at most ten minutes. The MCP server is on by default and starts with the editor. If the editor is up and `server` is still missing, the user opens the Marso tab (the **Marso** toolbar button) and presses **Start** under **Agents on this computer**; with no Marso button, go to [Fix a fault](#fix-a-fault). With nobody to answer, or after ten minutes without `server.listening`, report the `editor` and `server` states and the step left to the user, and stop.
-3. Connect the host you are running in, as [hosts](references/hosts.md) describes. For Claude Code, `connect --project <project> --host claude-code` registers the server as `marso-unreal` from the project's token file without showing the token. If the host already has a `marso-unreal` server, ask before replacing it with `--replace`; with nobody to answer, keep it and report the clash.
+3. Connect the host you are running in, as [hosts](references/hosts.md) describes. For Claude Code, `connect --project <project> --host claude-code` registers the server as `marso-unreal` from the project's token file without showing the token. It refuses until `server.listening` is true, so the port it registers is the one in use. If the host already has a `marso-unreal` server, ask before replacing it with `--replace`; with nobody to answer, keep it and report the clash.
 4. The host loads new tools only in a new session or after a restart. Carry on with the key meanwhile.
 
 A host that cannot reach `127.0.0.1` on this computer cannot use the Marso Unreal plugin's MCP server: say so and stop. Connect only through the MCP server under **Agents on this computer**; leave the Marso tab's other connection switches as they are.
@@ -94,7 +101,7 @@ Done when the host's server list shows `marso-unreal` at the port in `server.por
 ## 4. Get the API key
 
 1. Give the user these steps as one message:
-   1. Open `https://marso.app/dashboard/projects?settings=api`. Sign in, or choose **Sign up** to create an account.
+   1. Open `https://marso.app/dashboard/api-keys`. Sign in, or choose **Sign up** to create an account.
    2. Create a key, name it after this computer and copy it. The full key is shown only once.
    3. In Unreal, open Edit > Editor Preferences > Plugins > Marso. Paste the key into **API key** and press **Save**, then **Test connection**.
    4. Say **next** when the key is in.
@@ -136,7 +143,8 @@ Report:
 - the Marso Unreal plugin `version`, `unreal_version`, the Unreal project and open level;
 - each change made: the file installed and where, any old copy kept and where, the server registered with the host;
 - the server port, whether the key is set and its source, and the account and project checks;
-- which checks were not run, and what the user still has to do.
+- which checks were not run, and what the user still has to do;
+- last line, whenever this run connected the host: "Start a new session (or restart this app) so the Marso Unreal tools load."
 
 Never include the token or the key. When setup runs as part of another task, also save this report as `setup-report.md` in the task's run folder.
 
@@ -144,7 +152,7 @@ Done when the final message holds each item above, or says why it is missing.
 
 ## Worked example: a project with no plugin, from Claude Code
 
-1. The user asks to "set up Marso in my Harbour project" and names `D:\Work\Harbour`. The host has no Marso Unreal tools, and `python` is not on the PATH, so the agent uses the Python inside `C:\Program Files\Epic Games\UE_5.7`.
+1. The user asks to "set up Marso in my Harbour project" and names `D:\Work\Harbour`. The host has no Marso Unreal tools. The engine listing prints one `ENGINE | 5.7.4 | C:\Program Files\Epic Games\UE_5.7 | ...python.exe` line and `ENGINES_FOUND 1`, so the agent uses that Python; `engines` shows `plugin_build` true for 5.7.4.
 2. `check` reports engine 5.7.4, `missing: ["marso_plugin"]`, and `editor.this_project` true. `latest` returns a `release` for 5.7. The agent names the file and asks the user to save and close Unreal.
 3. The user says it is closed. `install` downloads the ZIP from the page's link and reports `Plugins\Marso` installed, with `missing: ["server"]`.
 4. `open` starts the editor. The fourth `check`, two minutes later, shows `server.listening` true on port 9887.
@@ -155,6 +163,8 @@ Done when the final message holds each item above, or says why it is missing.
 
 ## Common mistakes
 
+- Asking for a project, reading the release page or looking for a Python before knowing Unreal Engine is installed: list the engines first, and stop when there is none.
+- Reading a failed engine listing as "no engine": only `ENGINES_FOUND 0` means none.
 - Reusing a ZIP address from an earlier run, a search result or memory: run `latest`; the page's link changes with each release.
 - Installing while the editor has the project open: ask the user to save and close it first.
 - Installing a build for another engine, or changing the project's engine to fit: report the engines the page offers and stop.

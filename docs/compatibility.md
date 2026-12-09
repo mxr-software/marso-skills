@@ -4,10 +4,23 @@
 
 Updated 2026-11-24. Source review of Marso 1.21.2 (`f0beb45`).
 
-- Every Blender skill reaches Marso one way: the official Blender MCP controls Blender, and the Marso add-on's commands run inside it. Blender 5.2.0 or later and the add-on are both required. The Unreal skills have their own route; see [Unreal Engine (beta)](#unreal-engine-beta).
+- Every Blender skill reaches Marso one way: the official Blender MCP controls Blender, and the Marso add-on's commands run inside it. Blender 5.2.x and the add-on are both required; setup refuses other Blender versions (see [Setup hardening](#setup-hardening)). The Unreal skills have their own route; see [Unreal Engine (beta)](#unreal-engine-beta).
 - The add-on installs from its extension repository, `https://marso.app/plugins/blender/repo/index.json`, with no account or key, and updates itself from there with one click.
 - Images, mesh generation, Retexture, PBR and library search all have add-on commands. `edit_scene_image` takes a local image as its source, so an edit needs no image already in a project.
 - Account-wide generation preferences have no add-on command; a preference is kept in the project record or the host's memory.
+
+## Setup hardening
+
+Updated 2026-12-09. Changes to `marso-blender-setup` and `marso-unreal-setup` after feedback from first-time setups; unit tests for each, and live runs on Windows 11.
+
+- **API key:** every setup step and doc gives `https://marso.app/dashboard/api-keys`. Lint refuses the older address.
+- **Blender 5.2.x only:** `setup_blender.py` reports `missing: ["blender_version"]` and reads nothing else on any other version. Run live: 5.2.0 passed; 5.0.0 and 4.5.1 each gave the short report without an error. Blender 5.3 was not installed on the test machine, so the "newer" case is unit-tested only.
+- **Installing Blender is pinned:** on 9 December `winget` listed 5.3.1, 5.3.0 and 5.2.3 to 5.2.0 for `BlenderFoundation.Blender`, and `https://download.blender.org/release/Blender5.2/` held 5.2.0 to 5.2.3 as Windows ZIP and MSI, macOS arm64 DMG and Linux x64 archive. The pinned installs themselves were not run live.
+- **uv and Git:** setup installs them when missing, and the host entry starts with the full path of `uv`. Run live: `check` found `uv` and Git by full path. The installs were not run live (both tools were already present).
+- **Blender open:** `apply` refuses while another Blender runs. Unit-tested; not run live.
+- **Unreal Engine first:** `scripts/list_engines.ps1` (no Python needed) was run live from `cmd`, PowerShell and Git Bash, and the script's new `engines` mode with the engine's own Python: Unreal Engine 5.7.4 found, with a build on the release page. `check` on throwaway projects reported a project made for 5.6 and an `--engine-root` of another version. A computer with no engine at all, and a read-only project, are unit-tested only.
+- **Unreal `connect`** now refuses until the plugin's server answers on the saved port. Unit-tested; not run live since the change.
+- Still not scripted: connecting Cursor or Claude Desktop to the Marso Unreal plugin. The Marso Unreal plugin has no macOS or Linux build.
 
 ## Unreal setup
 

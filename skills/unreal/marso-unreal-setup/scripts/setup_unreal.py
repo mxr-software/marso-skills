@@ -2,7 +2,8 @@
 
 Run it with any Python 3.9 or later. Unreal Engine ships one, so nothing else is needed:
 
-    <engine>/Engine/Binaries/ThirdParty/Python3/Win64/python.exe setup_unreal.py check --project <project>
+    <engine>/Engine/Binaries/ThirdParty/Python3/Win64/python.exe setup_unreal.py engines
+    ... setup_unreal.py check --project <project>
     ... setup_unreal.py latest [--project <project> | --engine 5.7]
     ... setup_unreal.py install --project <project> [--update] [--zip FILE]
     ... setup_unreal.py open --project <project>
@@ -11,7 +12,8 @@ Run it with any Python 3.9 or later. Unreal Engine ships one, so nothing else is
 `<project>` is a `.uproject` file or the folder that holds one. `--engine-root DIR` names the engine folder when
 the project's engine is not found by itself.
 
-`check` and `latest` change nothing. `install` reads the release page, downloads the ZIP for the project's
+`engines` needs no project: it lists the installed Unreal Engines and says whether the release page has a build
+for one. Every other mode stops when no engine opens the project. `engines`, `check` and `latest` change nothing. `install` reads the release page, downloads the ZIP for the project's
 engine and puts it in the project's `Plugins` folder; it replaces an installed copy only with `--update`, and
 keeps the old copy under `Saved/Marso/plugin-backup`. `open` starts the Unreal editor on the project.
 `connect` registers the plugin's MCP server with a host from the project's token file.
@@ -48,6 +50,9 @@ USER_STATE_SECTION = "[/Script/MarsoCore.MarsoProjectUserState]"
 TOKEN_FILE = ("Saved", "Marso", "mcp_token.txt")
 LAUNCHER_DAT = r"C:\ProgramData\Epic\UnrealEngineLauncher\LauncherInstalled.dat"
 MAX_ZIP_BYTES = 1024 ** 3
+DOWNLOAD_SECONDS = 15 * 60
+ENGINE_PYTHON = ("Engine", "Binaries", "ThirdParty", "Python3", "Win64", "python.exe")
+NO_ENGINE = "No Unreal Engine is installed on this computer"
 REPORT_PREFIX = "SETUP_JSON "
 USER_AGENT = "marso-skills-setup"
 HOSTS = ("claude-code",)
@@ -177,6 +182,39 @@ def editor_state(command_lines: list[str] | None, uproject: pathlib.Path) -> dic
     return {"running": True, "this_project": False if len(known) == len(command_lines) else None}
 
 
+def engine_problem(association: str, engines: list[dict]) -> str:
+    """Why no engine opens the project, said so the user knows what to install."""
+    have = ", ".join(sorted({minor(engine["version"]) for engine in engines}))
+    if not engines:
+        return (NO_ENGINE + ". Unreal Engine comes from the Epic Games Launcher, with the user's own account; "
+                "install it, then run setup again. An engine in an unusual place can be named with --engine-root.")
+    if re.fullmatch(r"\d+\.\d+", association or ""):
+        return (f"This project is made for Unreal Engine {association}, and this computer has {have}. Install "
+                f"Unreal Engine {association} from the Epic Games Launcher, or name its folder with --engine-root.")
+    return (f"No installed Unreal Engine matches this project (engine association '{association or 'none'}'); this "
+            f"computer has {have}. Name the project's engine folder with --engine-root.")
+
+
+def engine_root_problem(association: str, version: str) -> str:
+    """A problem when --engine-root names an engine of another version than the project asks for, else ''."""
+    if re.fullmatch(r"\d+\.\d+", association or "") and version and minor(version) != association:
+        return (f"--engine-root is Unreal Engine {minor(version)}, and this project is made for {association}. "
+                "Opening it there would convert the project, so nothing is done.")
+    return ""
+
+
+def engines_summary(engines: list[dict], offered: list[str]) -> tuple[list[str], list[str]]:
+    """(missing, problems) for the engines mode: is there an engine, and one the release page has a build for."""
+    have = sorted({minor(engine["version"]) for engine in engines})
+    if not engines:
+        return ["unreal_engine"], [engine_problem("", engines)]
+    if offered and not set(have) & set(offered):
+        return ["unreal_engine"], [f"This computer has Unreal Engine {', '.join(have)}, and the Marso Unreal plugin "
+                                   f"is built for {', '.join(offered)}. Install that version from the Epic Games "
+                                   "Launcher, then run setup again."]
+    return [], []
+
+
 def redact(text: str, secret: str) -> str:
     return text.replace(secret, "<token>") if secret else text
 
@@ -192,6 +230,23 @@ def engine_version(root: pathlib.Path) -> str:
         return f"{data['MajorVersion']}.{data['MinorVersion']}.{data.get('PatchVersion', 0)}"
     except (OSError, ValueError, KeyError):
         return ""
+
+
+def engine_python(root: pathlib.Path) -> str:
+    """The Python that ships inside an engine folder, or '' when it is not there."""
+    python = root.joinpath(*ENGINE_PYTHON)
+    return str(python) if python.is_file() else ""
+
+
+def writable(folder: pathlib.Path) -> bool:
+    """True when a file can be made in the folder (or in its nearest parent that exists)."""
+    while not folder.exists() and folder.parent != folder:
+        folder = folder.parent
+    try:
+        with tempfile.NamedTemporaryFile(dir=folder, prefix="marso_write_test_"):
+            return True
+    except OSError:
+        return False
 
 
 def installed_build(root: pathlib.Path) -> bool:
@@ -243,7 +298,8 @@ def find_engines() -> tuple[list[dict], dict]:
         key = str(root).lower()
         if version and key not in seen:
             seen.add(key)
-            engines.append({"version": version, "path": str(root), "launcher": installed_build(root)})
+            engines.append({"version": version, "path": str(root), "launcher": installed_build(root),
+                            "python": engine_python(root)})
     return sorted(engines, key=lambda engine: version_key(engine["version"]), reverse=True), builds
 
 
@@ -363,12 +419,31 @@ def inspect(args: argparse.Namespace, report: dict) -> dict:
         raise SetupError(f"{uproject.name} cannot be read: {error}") from error
     association = str(project_json.get("EngineAssociation", ""))
     engine = resolve_engine(association, project_dir, engines, builds, args.engine_root)
-    report["project"] = {"path": str(uproject), "engine_association": association, "engine": engine}
+    if args.engine_root and engine is None:
+        raise SetupError(f"--engine-root {args.engine_root} is not an Unreal Engine folder")
+    mismatch = engine_root_problem(association, engine["version"]) if args.engine_root and engine else ""
+    cpp = bool(project_json.get("Modules")) or (project_dir / "Source").is_dir()
+    report["project"] = {"path": str(uproject), "engine_association": association, "engine": engine, "cpp": cpp,
+                         "engine_mismatch": bool(mismatch),
+                         "writable": writable(project_dir / "Plugins") and writable(project_dir / "Saved")}
+    if not report["project"]["writable"]:
+        report["problems"].append(f"The project folder {project_dir} cannot be written to. It may be read-only, "
+                                  "locked by a syncing service, or protected by Windows Security's Controlled "
+                                  "folder access (which guards Documents). The user allows this program there, "
+                                  "fixes the folder's permissions or moves the project.")
+    elif "onedrive" in str(project_dir).lower():
+        report["notes"].append("This project is inside a OneDrive folder. Syncing can lock the plugin's files "
+                               "while Unreal runs; pause syncing if an install or update is refused.")
+    if cpp:
+        report["notes"].append("This is a C++ project. Unreal builds the project's own code when it opens; if it "
+                               "asks to rebuild Marso as well, answer no and read the faults reference.")
+    if mismatch:
+        report["problems"].append(mismatch)
     if engine is None:
         report["missing"].append("unreal_engine")
-        report["problems"].append(f"No installed Unreal Engine matches this project (engine association "
-                                  f"'{association or 'none'}'). Name its folder with --engine-root.")
+        report["problems"].append(engine_problem(association, engines))
     else:
+        engine["python"] = engine_python(pathlib.Path(engine["path"]))
         editor = pathlib.Path(engine["path"]) / "Engine" / "Binaries" / SUPPORTED_PLATFORM / "UnrealEditor.exe"
         engine["editor"] = str(editor) if editor.is_file() else ""
         if not engine["launcher"]:
@@ -425,18 +500,35 @@ def fetch(url: str, limit: int) -> bytes:
     return data
 
 
-def download(url: str, dest: pathlib.Path, limit: int) -> None:
-    """Stream a file to disk, stopping past the size limit."""
-    size = 0
+def download(url: str, dest: pathlib.Path, limit: int, seconds: int = DOWNLOAD_SECONDS) -> int:
+    """Stream a file to disk, stopping past the size limit or the time limit. Returns its size in bytes."""
+    size, deadline = 0, time.monotonic() + seconds
     with open_https(url) as response, open(dest, "wb") as out:
+        declared = response.headers.get("Content-Length", "")
+        if declared.isdigit() and int(declared) > limit:
+            raise SetupError(f"{dest.name} is larger than expected")
+        read = response.read1 if hasattr(response, "read1") else response.read  # read1 returns what has arrived, so the clock is checked
         while True:
-            chunk = response.read(1024 * 1024)
+            chunk = read(256 * 1024)
             if not chunk:
-                return
+                if declared.isdigit() and size != int(declared):
+                    raise ConnectionError(f"{dest.name} stopped at {size} of {declared} bytes")
+                return size
             size += len(chunk)
             if size > limit:
                 raise SetupError(f"{dest.name} is larger than expected")
+            if time.monotonic() > deadline:
+                raise SetupError(f"{dest.name} did not finish downloading in {seconds // 60} minutes")
             out.write(chunk)
+
+
+def download_twice(url: str, dest: pathlib.Path, limit: int) -> int:
+    """Download, trying once more after a network fault."""
+    try:
+        return download(url, dest, limit)
+    except OSError:
+        time.sleep(3)
+        return download(url, dest, limit)
 
 
 def read_page(page: str) -> list[dict]:
@@ -465,6 +557,8 @@ def mode_latest(args: argparse.Namespace, report: dict) -> None:
     engine = args.engine
     if not engine and args.project:
         engine = (inspect(args, report)["engine"] or {}).get("version", "")
+        if not engine or report["project"]["engine_mismatch"]:
+            return  # no engine opens the project as it is: the page cannot help yet
     releases = read_page(args.page)
     report["page"] = args.page
     report["releases"] = [shown(release) for release in releases]
@@ -524,10 +618,14 @@ def mode_install(args: argparse.Namespace, report: dict) -> None:
                 return
             zip_path, expect = work / release["file"], release["version"]
             try:
-                download(release["url"], zip_path, MAX_ZIP_BYTES)
+                size = download_twice(release["url"], zip_path, MAX_ZIP_BYTES)
             except OSError as error:
-                raise SetupError(f"{release['file']} could not be downloaded ({type(error).__name__})") from error
-            report["actions"].append(f"Downloaded {release['file']} from the link on {args.page}.")
+                raise SetupError(f"{release['file']} could not be downloaded after two tries "
+                                 f"({type(error).__name__}); check the network, or let the user download it from "
+                                 f"{args.page} and pass it with --zip") from error
+            report["source"]["size_mb"] = round(size / 1024 ** 2, 1)
+            report["actions"].append(f"Downloaded {release['file']} ({report['source']['size_mb']} MB) from the "
+                                     f"link on {args.page}.")
         try:
             with zipfile.ZipFile(zip_path) as archive:
                 descriptor = check_zip(archive, engine["version"], expect)
@@ -605,9 +703,15 @@ def mode_connect(args: argparse.Namespace, report: dict) -> None:
     found = inspect(args, report)
     server = report["server"]
     report["host"] = {"name": args.name, "host": args.host, "scope": args.scope, "registered": False}
+    if "unreal_engine" in report["missing"] or report["project"]["engine_mismatch"]:
+        return
     if not server["token_file"] or not server["port"]:
         report["problems"].append("The project has no MCP token or port yet: open it in Unreal with the Marso Unreal "
                                   "plugin enabled, then run connect again.")
+        return
+    if not server["listening"]:
+        report["problems"].append(f"Nothing answers on port {server['port']} for this project: open it in Unreal, "
+                                  "wait until check shows server.listening true, then run connect again.")
         return
     token = found["token_file"].read_text(encoding="utf-8-sig").strip()
     url = f"http://127.0.0.1:{server['port']}/mcp"
@@ -646,9 +750,37 @@ def mode_connect(args: argparse.Namespace, report: dict) -> None:
     report["actions"].append(f"Registered {args.name} at {url} with the host ({args.scope} scope).")
 
 
+def mode_engines(args: argparse.Namespace, report: dict) -> None:
+    """Which Unreal Engines are installed, and whether the release page has a build for one. Needs no project."""
+    if not report["system"]["supported"]:
+        report["problems"].append("The Marso Unreal plugin is built for Windows 64-bit only.")
+    engines, _builds = find_engines()
+    if args.engine_root:
+        root = pathlib.Path(args.engine_root)
+        version = engine_version(root)
+        if not version:
+            raise SetupError(f"--engine-root {args.engine_root} is not an Unreal Engine folder")
+        if str(root).lower() not in {engine["path"].lower() for engine in engines}:
+            engines.insert(0, {"version": version, "path": str(root), "launcher": installed_build(root),
+                               "python": engine_python(root)})
+    report["engines"] = engines
+    offered_engines = []
+    try:
+        offered_engines = sorted({release["engine"] for release in read_page(args.page)})
+    except SetupError as error:
+        report["notes"].append(f"{str(error)[:1].upper()}{str(error)[1:]}, so the engine could not be compared "
+                               "with the plugin's builds.")
+    report["plugin_engines"] = offered_engines
+    for engine in engines:
+        engine["plugin_build"] = minor(engine["version"]) in offered_engines if offered_engines else None
+    missing, problems = engines_summary(engines, offered_engines)
+    report["missing"] += missing
+    report["problems"] += problems
+
+
 def parse(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Check, install and connect the Marso Unreal plugin.")
-    parser.add_argument("mode", choices=("check", "latest", "install", "open", "connect"))
+    parser.add_argument("mode", choices=("engines", "check", "latest", "install", "open", "connect"))
     parser.add_argument("--project", default="", help="a .uproject file or the folder holding one")
     parser.add_argument("--engine-root", default="", help="the engine folder, when it is not found by itself")
     parser.add_argument("--engine", default="", help="latest: the engine version to choose a release for")
@@ -666,7 +798,9 @@ def run(argv: list[str]) -> dict:
     args = parse(argv)
     report = new_report(args.mode)
     try:
-        if args.mode == "check":
+        if args.mode == "engines":
+            mode_engines(args, report)
+        elif args.mode == "check":
             inspect(args, report)
         elif args.mode == "latest":
             mode_latest(args, report)
@@ -683,7 +817,8 @@ def run(argv: list[str]) -> dict:
                                   + (f" ({error.filename})" if error.filename else "") + ".")
     except Exception as error:  # Never let a traceback carry a secret to the shell.
         report["problems"].append(f"Unexpected {type(error).__name__}; nothing more is shown.")
-    report["ready"] = not report["missing"] and not report["problems"] and "plugin" in report
+    report["ready"] = (not report["missing"] and not report["problems"]
+                       and ("plugin" in report or args.mode == "engines"))
     return report
 
 
