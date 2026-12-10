@@ -8,7 +8,7 @@
 | Marso Unreal plugin | The Marso tab, the library, Create, Retexture and Auto PBR, and the MCP server the Unreal skills use. Windows 64-bit. | The ZIP linked from `https://marso.app/plugins/unreal`. Installing needs no account or key. |
 | The host's server entry | Tells the host where the plugin's MCP server is and gives it the project's token. | `connect`, or the entries **Connect an agent...** shows in the Marso tab. |
 
-The release page shows one **Download ZIP** link for each engine it supports. The file is named `Marso_v<plugin version>_Unreal_v<engine>.zip`, and both its name and its address change with every release. `latest` finds the link by that name; nothing else about the page is relied on. Reports give the file name and version, never the address.
+The release page shows one download, `Marso_v<plugin version>_Unreal.zip`. It is a bundle: it holds a `README.txt` and one build ZIP for each engine, named `Marso_v<plugin version>_Unreal_v<engine>.zip` (for example `..._Unreal_v5.7.zip` and `..._Unreal_v5.8.zip`). Each build ZIP holds one `Marso` folder. The name and address change with every release. `latest` finds the link by the shape of the name, downloads the bundle to see which engines it has builds for, and names the one for the project's engine as `release.build`; nothing else about the page is relied on. A page that links a single build ZIP by the inner name is read the same way. The download is kept in the temporary folder, so `install` does not fetch it again. Reports give the file name and version, never the address.
 
 ## Is Unreal Engine installed?
 
@@ -32,8 +32,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<skill>/scripts/list_engine
 1. It runs the same checks as `check` and stops on any problem: a system other than Windows, no engine for the project, an `--engine-root` of another version than the project's, a project folder it cannot write to, two copies, or a copy in the engine folder. A copy built for another engine stops it too, unless `--update` is given: the update replaces that copy.
 2. It stops if the Unreal editor has this project open, or if an editor is running and its project cannot be read.
 3. With a copy already installed and no `--update`, it changes nothing and says which version is there.
-4. It reads the release page and chooses the newest build for the project's engine. With `--update`, it changes nothing when the page's version is not newer than the installed one.
-5. It downloads the ZIP to a temporary folder (two tries, 15 minutes at most; the report gives the size) and checks it:
+4. It reads the release page and chooses the newest release with a build for the project's engine. The project's engine decides, from its `.uproject` and the installed engines: never the newest engine in the bundle. With `--update`, it changes nothing when the page's version is not newer than the installed one.
+5. It downloads the ZIP to a temporary folder (two tries, 15 minutes at most; the report gives the size). From a bundle it takes out the build ZIP for the project's engine, and `source.build` names it. It stops when the bundle has no build for that engine, saying which it has. Then it checks the build:
    - every path is inside one `Marso` folder;
    - the plugin's descriptor gives the version in the file name and the project's engine version;
    - prebuilt Windows binaries are present, so no compiler is needed.
@@ -63,7 +63,9 @@ Unreal loads one copy and may warn about the other. `check` lists every copy und
 When the host cannot run commands, or the release page shows no ZIP link the script can read, give the user these steps and record each result as user-confirmed.
 
 1. Check Unreal Engine is installed: the Epic Games Launcher lists it under **Unreal Engine > Library**. Without it, install it there first.
-2. Open `https://marso.app/plugins/unreal` and check that the release is for the project's Unreal Engine version.
-3. Download the ZIP, then close the Unreal editor. Right-click the ZIP, open **Properties**, tick **Unblock** if it is there, and press OK.
-4. Extract the `Marso` folder from the ZIP into the project's `Plugins` folder. Create the `Plugins` folder if it is missing. For an update, move the old `Marso` folder out of `Plugins` first.
-5. Open the project. If there is no **Marso** button on the toolbar, enable Marso in Edit > Plugins and restart the editor when asked.
+2. Find the project's Unreal Engine version: right-click the `.uproject` file and open it in a text editor; `EngineAssociation` gives it, for example `5.7`.
+3. Open `https://marso.app/plugins/unreal` and check that the release supports that version.
+4. Download the ZIP, then close the Unreal editor. Right-click the ZIP, open **Properties**, tick **Unblock** if it is there, and press OK.
+5. Open the download. It holds one ZIP for each Unreal Engine version: take the one whose name ends in the project's version, such as `_Unreal_v5.7.zip`. Do not extract the outer ZIP into `Plugins`.
+6. Extract the `Marso` folder from that inner ZIP into the project's `Plugins` folder. Create the `Plugins` folder if it is missing. For an update, move the old `Marso` folder out of `Plugins` first.
+7. Open the project. If there is no **Marso** button on the toolbar, enable Marso in Edit > Plugins and restart the editor when asked.

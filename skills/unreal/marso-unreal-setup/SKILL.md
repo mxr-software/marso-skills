@@ -79,10 +79,10 @@ Done when the `check` report is recorded and the next step is chosen.
 
 ## 2. Install or update the plugin
 
-1. Run `latest --project <project>`. It reads the release page and returns `release`: the newest build for the project's engine, with its `version` and `file`. With no build for that engine, `problems` says which engines the page offers: report it and stop. For an update, `update_available` false means the installed copy is current: say so and stop.
+1. Run `latest --project <project>`. It reads the release page and returns `release`: the newest release with a build for the project's engine, with its `version` and `file`. The page's download is one ZIP that holds a build ZIP for each engine (`engines` lists them); `release.build` names the one for this project, and the script takes it out itself. With no build for that engine, `problems` says which engines the page offers: report it and stop. For an update, `update_available` false means the installed copy is current: say so and stop.
 2. Tell the user what will be downloaded: the file named in `release`, from the link on `https://marso.app/plugins/unreal`, into this project's `Plugins` folder. A request to set up, install or update is the go-ahead. When setup started inside another task, ask first; with nobody to answer, install nothing and report what is needed.
 3. If `editor.this_project` is true, or `editor.running` is not false and the project cannot be read, ask the user to save their work and close the Unreal editor: Unreal holds the plugin's files while it runs. With nobody to answer, stop and report that the editor must be closed first.
-4. Run `install --project <project>`, adding `--update` only for an update. It downloads the ZIP, checks that it holds one Marso Unreal plugin with prebuilt binaries for the project's engine, and puts it at `Plugins/Marso`. With `--update` it puts the new copy where the old one was, after moving the old copy to `Saved/Marso/plugin-backup`. An update is also the fix for a copy built for another engine. Use `--zip <file>` only for a ZIP the user downloaded from the release page themselves.
+4. Run `install --project <project>`, adding `--update` only for an update. It downloads the ZIP, takes out the build for the project's engine, checks that it holds one Marso Unreal plugin with prebuilt binaries for the project's engine, and puts it at `Plugins/Marso`. With `--update` it puts the new copy where the old one was, after moving the old copy to `Saved/Marso/plugin-backup`. An update is also the fix for a copy built for another engine. Use `--zip <file>` only for a ZIP the user downloaded from the release page themselves: pass it as downloaded, without opening it. Never choose a build by hand or extract the outer ZIP into `Plugins`.
 5. Read the new report. `problems` gives the exact reason for any refusal, and `notes` says when a current copy was left alone; nothing is changed in either case. If the page shows no ZIP, give the user the page address and [the steps by hand](references/installation.md#without-a-shell-the-steps-by-hand).
 
 Done when `plugin.version` equals the release's `version` and `plugin.copies` holds one copy, or the report names what stopped the install.
@@ -163,6 +163,7 @@ Done when the final message holds each item above, or says why it is missing.
 
 ## Common mistakes
 
+- Extracting the downloaded ZIP straight into `Plugins`, or picking the inner ZIP by its name alone: the download holds one build ZIP for each engine, and the wrong one does not load. `install` picks by the project's engine and checks the descriptor.
 - Asking for a project, reading the release page or looking for a Python before knowing Unreal Engine is installed: list the engines first, and stop when there is none.
 - Reading a failed engine listing as "no engine": only `ENGINES_FOUND 0` means none.
 - Reusing a ZIP address from an earlier run, a search result or memory: run `latest`; the page's link changes with each release.

@@ -13,6 +13,7 @@ Work down the row that matches the symptom. Call `marso_state` again after each 
 | `check` or `engines` reports `unreal_engine` missing | The `problems` line: no engine at all, or not the version needed. See [No Unreal Engine](#no-unreal-engine). |
 | Windows says the plugin's files are blocked, or Unreal cannot load a Marso module straight after a by-hand install | The ZIP was downloaded in a browser. See [It does not load](#it-does-not-load). |
 | `install` reports the project folder cannot be written to, or a copy is in use | Read-only folder, a synced folder (OneDrive) holding a lock, Windows Security's Controlled folder access (it guards Documents, where Unreal keeps projects by default), or the editor still open. The user closes Unreal, pauses syncing, allows the program in Windows Security, or moves the project. |
+| `Plugins` holds ZIP files or a `README.txt` and no `Marso` folder, or Unreal says the plugin was built for another engine version, after a by-hand install | The outer ZIP was extracted, or the wrong inner ZIP was used. The download holds one build ZIP for each engine. Remove what was extracted, then run `install` (with `--update` to replace a wrong build), or use the inner ZIP whose name ends in the project's engine version. |
 | The release page or the ZIP cannot be downloaded | The network: `marso.app` and the address the page links to must be reachable over https. See [The download](#the-download). |
 | `configuration.api_key_set` is false | The user enters a key. See [The API key](#the-api-key). |
 | `refresh_credits` fails | The key is refused or Marso cannot be reached. See [The API key](#the-api-key). |
@@ -28,7 +29,7 @@ Work down the row that matches the symptom. Call `marso_state` again after each 
 ## The download
 
 - `install` tries the download twice and gives up after 15 minutes. The report names the file, never its address.
-- Behind a proxy or a firewall that blocks it, the user opens `https://marso.app/plugins/unreal` in a browser, downloads the ZIP, and `install --zip <file>` installs it.
+- Behind a proxy or a firewall that blocks it, the user opens `https://marso.app/plugins/unreal` in a browser, downloads the ZIP, and `install --zip <file>` installs it. Pass the file as downloaded: the script takes the right build out of it. A build ZIP already taken out of it works too.
 - Report the address that failed (`marso.app`) so it can be allowed.
 
 ## The port

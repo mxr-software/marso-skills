@@ -12,6 +12,10 @@ Run it with any Python 3.9 or later. Unreal Engine ships one, so nothing else is
 `<project>` is a `.uproject` file or the folder that holds one. `--engine-root DIR` names the engine folder when
 the project's engine is not found by itself.
 
+The release page links either one build for one engine, or a bundle ZIP that holds one build ZIP for each engine.
+The script opens a bundle and takes the build for the project's engine; `--zip` accepts either kind too. A
+download is kept in the temporary folder until the next release, so the modes fetch it once.
+
 `engines` needs no project: it lists the installed Unreal Engines and says whether the release page has a build
 for one. Every other mode stops when no engine opens the project. `engines`, `check` and `latest` change nothing. `install` reads the release page, downloads the ZIP for the project's
 engine and puts it in the project's `Plugins` folder; it replaces an installed copy only with `--update`, and
@@ -23,6 +27,7 @@ Every mode prints one line starting `SETUP_JSON ` followed by a JSON report. The
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import os
@@ -40,7 +45,10 @@ import urllib.request
 import zipfile
 
 RELEASE_PAGE = "https://marso.app/plugins/unreal"
-ZIP_NAME = re.compile(r"Marso_v(\d+(?:\.\d+)+)_Unreal_v(\d+\.\d+)\.zip", re.IGNORECASE)
+# The page links either one build (`Marso_v<version>_Unreal_v<engine>.zip`) or a bundle
+# (`Marso_v<version>_Unreal.zip`) that holds one build ZIP for each engine.
+ZIP_NAME = re.compile(r"Marso_v(\d+(?:\.\d+)+)_Unreal(?:_v(\d+\.\d+))?\.zip", re.IGNORECASE)
+BUILD_NAME = re.compile(r"Marso_v(\d+(?:\.\d+)+)_Unreal_v(\d+\.\d+)\.zip", re.IGNORECASE)
 LINK = re.compile(r"""(?:href|src)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 DESCRIPTOR = "Marso.uplugin"
 PLUGIN_FOLDER = "Marso"
@@ -89,14 +97,44 @@ def find_releases(page_html: str, page_url: str = RELEASE_PAGE) -> list[dict]:
         if not match or parts.scheme != "https" or link in seen:
             continue
         seen.add(link)
-        found.append({"version": match.group(1), "engine": match.group(2), "file": name, "url": link})
+        found.append({"version": match.group(1), "engine": match.group(2) or "", "bundle": not match.group(2),
+                      "file": name, "url": link})
     return found
 
 
+def release_engines(release: dict) -> list[str] | None:
+    """The engines a release has a build for; None for a bundle that has not been opened yet."""
+    if not release.get("bundle"):
+        return [release["engine"]]
+    return release.get("engines")
+
+
 def choose_release(releases: list[dict], engine: str) -> dict | None:
-    """The newest release built for this engine (`5.7`), or None."""
-    fits = [release for release in releases if release["engine"] == minor(engine)]
-    return max(fits, key=lambda release: version_key(release["version"])) if fits else None
+    """The newest release with a build for this engine (`5.7`), or None. A bundle not yet opened may have one."""
+    def fits(release: dict) -> bool:
+        engines = release_engines(release)
+        return engines is None or minor(engine) in engines
+
+    found = [release for release in releases if fits(release)]
+    # At the same version, a single build is a smaller download than a bundle.
+    return max(found, key=lambda release: (version_key(release["version"]), not release.get("bundle"))) \
+        if found else None
+
+
+def offered_engines(releases: list[dict]) -> list[str]:
+    """Every engine the page's releases have a build for, as far as is known."""
+    return sorted({engine for release in releases for engine in (release_engines(release) or [])})
+
+
+def bundle_builds(names: list[str]) -> list[dict]:
+    """The build ZIPs inside a bundle, by their file names: [{version, engine, member}]."""
+    builds = []
+    for name in names:
+        parts = pathlib.PurePosixPath(name.replace("\\", "/")).parts
+        match = BUILD_NAME.fullmatch(parts[-1]) if parts else None
+        if match and ".." not in parts and len(parts) <= 2 and not name.startswith(("/", "\\")) and ":" not in name:
+            builds.append({"version": match.group(1), "engine": match.group(2), "member": name})
+    return builds
 
 
 def read_descriptor(text: str) -> dict:
@@ -531,6 +569,82 @@ def download_twice(url: str, dest: pathlib.Path, limit: int) -> int:
         return download(url, dest, limit)
 
 
+def download_cache() -> pathlib.Path:
+    """Where a downloaded release is kept between modes, so `latest` and `install` fetch it once."""
+    return pathlib.Path(tempfile.gettempdir()) / "marso_unreal_downloads"
+
+
+def release_zip(release: dict) -> tuple[pathlib.Path, int, bool]:
+    """The release's ZIP on disk, downloaded unless this exact link was fetched before.
+
+    Returns (path, bytes, whether it was downloaded now).
+    """
+    cache = download_cache()
+    folder = cache / hashlib.sha256(release["url"].encode("utf-8")).hexdigest()[:16]
+    target = folder / release["file"]
+    if target.is_file() and zipfile.is_zipfile(target):
+        return target, target.stat().st_size, False
+    if cache.is_dir():  # one release is kept; older ones go
+        for old in cache.iterdir():
+            shutil.rmtree(old, ignore_errors=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    part = folder / (release["file"] + ".part")
+    try:
+        download_twice(release["url"], part, MAX_ZIP_BYTES)
+    except OSError as error:
+        raise SetupError(f"{release['file']} could not be downloaded after two tries ({type(error).__name__}); "
+                         "check the network, or let the user download it from the release page and pass it "
+                         "with --zip") from error
+    os.replace(part, target)
+    return target, target.stat().st_size, True
+
+
+def open_bundle(release: dict) -> None:
+    """For a bundle, download it and record which engines it holds a build for. A single build needs nothing."""
+    if not release.get("bundle") or release.get("engines") is not None:
+        return
+    path, size, _fresh = release_zip(release)
+    try:
+        with zipfile.ZipFile(path) as archive:
+            builds = bundle_builds(archive.namelist())
+    except zipfile.BadZipFile as error:
+        raise SetupError(f"{release['file']} is not a ZIP file") from error
+    release["engines"] = sorted({build["engine"] for build in builds})
+    release["builds"] = sorted(pathlib.PurePosixPath(build["member"]).name for build in builds)
+    release["size_mb"] = round(size / 1024 ** 2, 1)
+
+
+def plugin_zip_for(zip_path: pathlib.Path, engine: str, work: pathlib.Path) -> tuple[pathlib.Path, dict]:
+    """The one-plugin ZIP to install: `zip_path` itself, or the build for this engine taken out of a bundle.
+
+    Returns (path, {bundle, build, engines}). Raises when a bundle holds no build for the engine.
+    """
+    try:
+        with zipfile.ZipFile(zip_path) as archive:
+            names = archive.namelist()
+            if f"{PLUGIN_FOLDER}/{DESCRIPTOR}" in names:
+                return zip_path, {"bundle": False, "build": zip_path.name, "engines": []}
+            builds = bundle_builds(names)
+            if not builds:
+                raise SetupError(f"{zip_path.name} holds neither a Marso Unreal plugin nor a build ZIP for an "
+                                 "Unreal Engine version")
+            engines = sorted({build["engine"] for build in builds})
+            fits = [build for build in builds if build["engine"] == minor(engine)]
+            if not fits:
+                raise SetupError(f"{zip_path.name} holds builds for Unreal Engine {', '.join(engines)}, and none "
+                                 f"for {minor(engine)}")
+            build = max(fits, key=lambda item: version_key(item["version"]))
+            info = archive.getinfo(build["member"])
+            if info.file_size > MAX_ZIP_BYTES:
+                raise SetupError(f"{build['member']} is larger than expected")
+            target = work / pathlib.PurePosixPath(build["member"]).name
+            with archive.open(info) as source, open(target, "wb") as out:
+                shutil.copyfileobj(source, out)
+            return target, {"bundle": True, "build": target.name, "engines": engines, "version": build["version"]}
+    except zipfile.BadZipFile as error:
+        raise SetupError(f"{zip_path.name} is not a ZIP file") from error
+
+
 def read_page(page: str) -> list[dict]:
     if urllib.parse.urlsplit(page).scheme != "https":
         raise SetupError("the release page must be an https address")
@@ -542,15 +656,28 @@ def read_page(page: str) -> list[dict]:
 
 
 def offered(page: str, engine: str) -> tuple[list[dict], dict | None]:
+    """The page's releases and the one to install for this engine. Opens bundles to see what they hold."""
     releases = read_page(page)
     if not releases:
         raise SetupError(f"the release page {page} shows no plugin ZIP; give the user the page")
-    return releases, choose_release(releases, engine)
+    # Newest first, and stop at the first release that has this engine's build: older bundles stay unopened.
+    for release in sorted(releases, key=lambda item: version_key(item["version"]), reverse=True):
+        open_bundle(release)
+        if engine and minor(engine) in (release_engines(release) or []):
+            break
+    known = [release for release in releases if release_engines(release) is not None]
+    return releases, choose_release(known, engine) if engine else None
 
 
-def shown(release: dict | None) -> dict | None:
+def shown(release: dict | None, engine: str = "") -> dict | None:
     """A release as the report prints it: without its address, which changes with every release."""
-    return {key: value for key, value in release.items() if key != "url"} if release else None
+    if not release:
+        return None
+    out = {key: value for key, value in release.items() if key != "url"}
+    if release.get("bundle") and engine:
+        out["build"] = next((name for name in release.get("builds", [])
+                             if BUILD_NAME.fullmatch(name).group(2) == minor(engine)), "")
+    return out
 
 
 def mode_latest(args: argparse.Namespace, report: dict) -> None:
@@ -559,15 +686,17 @@ def mode_latest(args: argparse.Namespace, report: dict) -> None:
         engine = (inspect(args, report)["engine"] or {}).get("version", "")
         if not engine or report["project"]["engine_mismatch"]:
             return  # no engine opens the project as it is: the page cannot help yet
-    releases = read_page(args.page)
     report["page"] = args.page
-    report["releases"] = [shown(release) for release in releases]
-    report["release"] = shown(choose_release(releases, engine)) if engine else None
-    if not releases:
+    if not read_page(args.page):
+        report["releases"], report["release"] = [], None
         report["problems"].append(f"The release page {args.page} shows no plugin ZIP.")
-    elif engine and report["release"] is None:
+        return
+    releases, release = offered(args.page, engine)
+    report["releases"] = [shown(item) for item in releases]
+    report["release"] = shown(release, engine)
+    if engine and release is None:
         report["problems"].append(f"The release page offers no build for Unreal Engine {minor(engine)}; it offers "
-                                  + ", ".join(sorted({release["engine"] for release in releases})) + ".")
+                                  + (", ".join(offered_engines(releases)) or "none that could be read") + ".")
     installed = report.get("plugin", {}).get("version", "")
     if report["release"] and installed:
         report["update_available"] = version_key(report["release"]["version"]) > version_key(installed)
@@ -610,22 +739,31 @@ def mode_install(args: argparse.Namespace, report: dict) -> None:
             releases, release = offered(args.page, engine["version"])
             if release is None:
                 raise SetupError(f"the release page offers no build for Unreal Engine {minor(engine['version'])}; it "
-                                 "offers " + ", ".join(sorted({item["engine"] for item in releases})))
-            report["source"] = shown(release)
+                                 "offers " + (", ".join(offered_engines(releases)) or "none that could be read"))
+            report["source"] = shown(release, engine["version"])
             if chosen and not replace_wrong and version_key(release["version"]) <= version_key(chosen["version"]):
                 report["notes"].append(f"Marso Unreal plugin {chosen['version']} is installed and the release page "
                                        f"offers {release['version']}; nothing changed.")
                 return
-            zip_path, expect = work / release["file"], release["version"]
-            try:
-                size = download_twice(release["url"], zip_path, MAX_ZIP_BYTES)
-            except OSError as error:
-                raise SetupError(f"{release['file']} could not be downloaded after two tries "
-                                 f"({type(error).__name__}); check the network, or let the user download it from "
-                                 f"{args.page} and pass it with --zip") from error
+            expect = release["version"]
+            zip_path, size, fresh = release_zip(release)
             report["source"]["size_mb"] = round(size / 1024 ** 2, 1)
-            report["actions"].append(f"Downloaded {release['file']} ({report['source']['size_mb']} MB) from the "
-                                     f"link on {args.page}.")
+            if fresh:
+                report["actions"].append(f"Downloaded {release['file']} ({report['source']['size_mb']} MB) from "
+                                         f"the link on {args.page}.")
+            else:
+                report["notes"].append(f"Used the copy of {release['file']} already downloaded from the link on "
+                                       f"{args.page}.")
+        # A bundle holds one build ZIP for each engine: take this engine's.
+        zip_path, taken = plugin_zip_for(zip_path, engine["version"], work)
+        if taken["bundle"]:
+            report["source"].update({"bundle": True, "build": taken["build"], "engines": taken["engines"]})
+            report["actions"].append(f"Took {taken['build']}, the build for Unreal Engine "
+                                     f"{minor(engine['version'])}, out of the download.")
+            if expect and taken["version"] != expect:
+                raise SetupError(f"the download is named for version {expect} and holds a build named for "
+                                 f"{taken['version']}")
+            expect = taken["version"]
         try:
             with zipfile.ZipFile(zip_path) as archive:
                 descriptor = check_zip(archive, engine["version"], expect)
@@ -764,16 +902,16 @@ def mode_engines(args: argparse.Namespace, report: dict) -> None:
             engines.insert(0, {"version": version, "path": str(root), "launcher": installed_build(root),
                                "python": engine_python(root)})
     report["engines"] = engines
-    offered_engines = []
+    builds = []
     try:
-        offered_engines = sorted({release["engine"] for release in read_page(args.page)})
+        builds = offered_engines(offered(args.page, "")[0])
     except SetupError as error:
         report["notes"].append(f"{str(error)[:1].upper()}{str(error)[1:]}, so the engine could not be compared "
                                "with the plugin's builds.")
-    report["plugin_engines"] = offered_engines
+    report["plugin_engines"] = builds
     for engine in engines:
-        engine["plugin_build"] = minor(engine["version"]) in offered_engines if offered_engines else None
-    missing, problems = engines_summary(engines, offered_engines)
+        engine["plugin_build"] = minor(engine["version"]) in builds if builds else None
+    missing, problems = engines_summary(engines, builds)
     report["missing"] += missing
     report["problems"] += problems
 
