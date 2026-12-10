@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://marso.app/"><img src="docs/assets/marso-skills-car.png" alt="Marso Skills — an agent-modelled car progresses from floating wireframe parts to an assembled mesh with realistic Marso PBR materials." width="100%"></a>
+  <a href="https://marso.app/"><img src="docs/assets/marso-skills-car.jpg" alt="Marso Skills — an agent-modelled car progresses from floating wireframe parts to an assembled mesh with realistic Marso PBR materials." width="100%"></a>
 </p>
 
 <table>
@@ -62,7 +62,7 @@ You can start from a sentence, a photograph or an existing mesh. Choose generati
 
 **Build the right shape first. Then give it the right surface.** The agent models editable geometry in Blender: proportions, separate parts, pivots and modular connections. You review the model before Marso Retexture and PBR finish it.
 
-[![The agent-modelled car before texturing and with its finished Marso PBR materials](docs/assets/explain/modelled-car-pbr.png)](docs/assets/demos/agent-car-to-pbr.mp4?raw=true)
+[![The agent-modelled car before texturing and with its finished Marso PBR materials](docs/assets/explain/modelled-car-pbr.jpg)](docs/assets/demos/agent-car-to-pbr.mp4?raw=true)
 
 [![Six agent-modelled Blender props: clay and actual wireframe above, finished Marso PBR below. Left to right: leather suitcase, sticker-covered guitar case, purple handheld console, vintage camera, weathered dagger and gold-repaired porcelain bowl.](docs/assets/explain/agent-modelled-props.jpg)](docs/assets/explain/agent-modelled-props.jpg)
 
@@ -82,7 +82,7 @@ You can start from a sentence, a photograph or an existing mesh. Choose generati
 
 **Generate image → Generate 3D → Generate PBR → enriched USD + your library.** Start with your own reference or ask Marso to generate one. The agent keeps the work in a relevant Marso Studio project so you can revisit its graph.
 
-[![A Marso-generated coffee-grinder reference, the resulting PBR asset rendered in Cycles, and its base-colour, roughness, metallic and IOR passes](docs/assets/explain/generation-coffee-grinder.png)](docs/assets/demos/generated-grinder-cycles.jpg)
+[![A Marso-generated coffee-grinder reference, the resulting PBR asset rendered in Cycles, and its base-colour, roughness, metallic and IOR passes](docs/assets/explain/generation-coffee-grinder.jpg)](docs/assets/demos/generated-grinder-cycles.jpg)
 
 **✨ Skills:** [Generate an image](skills/core/marso-image/SKILL.md) → [Generate an asset + PBR](skills/core/marso-generate/SKILL.md)
 
@@ -129,7 +129,7 @@ Your Studio project holds the creation graph; your library lets you find its fin
 
 Search with a description, an image, or both. The reference can be a photograph of the kind of object you want; it does not need to be the asset's original thumbnail. Review relevant matches, choose the saved asset, then import and reuse it.
 
-![A text query beside nine example assets, two highlighted monitor matches and one selected monitor for import](docs/assets/explain/library-monitor-search.png)
+![A text query beside nine example assets, two highlighted monitor matches and one selected monitor for import](docs/assets/explain/library-monitor-search.jpg)
 
 **🔎 Skill:** [Search and reuse your library](skills/core/marso-library/SKILL.md)
 
@@ -145,7 +145,7 @@ Search with a description, an image, or both. The reference can be a photograph 
 
 **Keep the shape; change the surface.** A can can carry different labels, a chair can have different upholstery, and fruit can appear at different stages of ripeness. Each accepted look gets its own PBR set.
 
-[![The same banana form shown unripe, ripe, overripe and rotten, with distinct PBR appearances](docs/assets/explain/banana-looks.png)](docs/assets/demos/banana-looks.mp4?raw=true)
+[![The same banana form shown unripe, ripe, overripe and rotten, with distinct PBR appearances](docs/assets/explain/banana-looks.jpg)](docs/assets/demos/banana-looks.mp4?raw=true)
 
 **🎨 Skill:** [Retexture, appearance families and PBR](skills/blender/marso-blender-texture/SKILL.md)
 
@@ -157,7 +157,7 @@ Use independent branches from the original for alternative designs. Use a delibe
 
 ### Make the appearance change over time
 
-[![Clean, worn and scorched chair appearances arranged in a strip, connected by a state parameter](docs/assets/explain/chair-states.png)](docs/assets/demos/appearance-states.mp4?raw=true)
+[![Clean, worn and scorched chair appearances arranged in a strip, connected by a state parameter](docs/assets/explain/chair-states.jpg)](docs/assets/demos/appearance-states.mp4?raw=true)
 
 In Blender, a slider or mask can blend the finished materials—for example, increasing rust, dirt or scorch over time, or only in a selected region. Preserve every endpoint so you can inspect and reuse it. Appearance changes, geometry damage and physics changes are separate controls.
 
@@ -173,7 +173,7 @@ In Blender, a slider or mask can blend the finished materials—for example, inc
 
 **Model and texture the masters once, then reuse them.** The agent plans dimensions, connectors and join positions before building. This is useful for architectural parts, furniture systems and other assets that need to fit together precisely.
 
-[![Six finished modular duct parts beside a connected layout built from the kit](docs/assets/explain/modular-kit-v2.png)](docs/assets/demos/modular-ducts.mp4?raw=true)
+[![Six finished modular duct parts beside a connected layout built from the kit](docs/assets/explain/modular-kit-v2.jpg)](docs/assets/demos/modular-ducts.mp4?raw=true)
 
 **🧩 Skills:** [Build a kit](skills/blender/marso-blender-kit/SKILL.md) → [Compose with it](skills/blender/marso-blender-compose/SKILL.md)
 
@@ -203,7 +203,7 @@ In Blender, a slider or mask can blend the finished materials—for example, inc
 
 **Photos → scene graph → reviewed asset plan → Blender scene.** The agent identifies objects across photographs, matches repeated views and records what rests on what. You can choose what to model, generate, reuse, instance or build as a kit before creation begins.
 
-![An office reference photo with detected objects beside its recorded support hierarchy: floor, coffee table, vase and flowers, with other tabletop props](docs/assets/explain/office-support-hierarchy.png)
+![An office reference photo with detected objects beside its recorded support hierarchy: floor, coffee table, vase and flowers, with other tabletop props](docs/assets/explain/office-support-hierarchy.jpg)
 
 This excerpt from a scene-decomposition test shows how a photograph becomes a support graph: the table supports the vase, and the vase holds the flowers. Those relationships guide placement while keeping each asset independently editable.
 

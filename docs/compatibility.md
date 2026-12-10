@@ -23,6 +23,10 @@ Updated 2026-12-09. Changes to `marso-blender-setup` and `marso-unreal-setup` af
 - **Blender in WSL (added 2026-12-10):** setup looks on both sides of a Windows computer with WSL and uses a Blender 5.2.x where it is. `setup_blender.py` reports `wsl`, leaves out Windows programs on the WSL PATH, and gives the server command for a host on Windows (`wsl.exe -d <distro> -e ...`). Run live on Windows 11 with an Ubuntu WSL 2 distribution: the listing commands, and the finding that the WSL PATH held 86 Windows folders. Unit-tested only: the script's WSL detection and tool filter. Not run live: a full setup of a Blender inside WSL, the host entry through `wsl.exe`, and Blender's window through WSLg.
 - Still not scripted: connecting Cursor or Claude Desktop to the Marso Unreal plugin. The Marso Unreal plugin has no macOS or Linux build.
 
+## Install size
+
+- **10 December:** the plugin installs as the whole repository, and its README artwork was 34.8 of its 37.4 MiB; no skill uses any of it. Files no page showed were removed (22), the rest were re-encoded at lower resolution (videos at 960 px wide or less, 24 frames a second; rendered graphics as JPEG, 1280 px wide), and `docs/assets` is now about 4 MiB. `tests/scene/test_docs_media.py` keeps it under 6 MiB and refuses unlinked files. The public repository's history still holds the older, larger files.
+
 ## Unreal setup
 
 Updated 2026-12-07. Source review of the Marso Unreal plugin 0.1.26 (`5168f88`), and live runs of `marso-unreal-setup/scripts/setup_unreal.py` on Windows 11 with Unreal Engine 5.7.4 from the Epic Games launcher, in throwaway projects, using the Python that ships inside the engine (3.11).
