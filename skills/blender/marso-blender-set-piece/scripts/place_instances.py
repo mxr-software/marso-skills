@@ -16,6 +16,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 SCHEMA = "marso/set-piece-placements@1"
+SCALE_TOLERANCE = 0.02  # a generated master's scale may differ this much between axes
 PART, VARIANT, SLOT, INSTANCE, ROOT = ("marso_set_part", "marso_set_variant", "marso_set_slot",
                                        "marso_set_instance", "marso_set_piece")
 
@@ -40,6 +41,17 @@ def tag_master(obj, part, variant):
         raise ValueError("{} is a placed instance, not a master.".format(obj.name))
     obj[PART], obj[VARIANT] = str(part), str(variant)
     return {"object": obj.name, "part": obj[PART], "variant": obj[VARIANT]}
+
+
+def _stretched(root):
+    """The objects of a master whose scale is not the same on every axis, as "name (x, y, z)"."""
+    uneven = []
+    for obj in _family(root):
+        x, y, z = (abs(value) for value in obj.scale)
+        largest = max(x, y, z)
+        if largest and (largest - min(x, y, z)) / largest > SCALE_TOLERANCE:
+            uneven.append("{} ({:.3g}, {:.3g}, {:.3g})".format(obj.name, x, y, z))
+    return uneven
 
 
 def _masters(doc, named):
@@ -68,6 +80,12 @@ def _masters(doc, named):
         if not any(o.type == "MESH" and len(o.data.polygons) for o in _family(obj)):
             problems.append("{}: {} has no mesh with faces".format(label, obj.name))
             continue
+        if master.get("route") == "generate":
+            uneven = _stretched(obj)
+            if uneven:
+                problems.append("{}: a generated master is stretched: {}. Give it one scale on every axis and "
+                                "correct size_m to its real size".format(label, "; ".join(uneven)))
+                continue
         found[key] = obj
     if problems:
         raise ValueError("Masters missing or unusable: " + "; ".join(problems))
@@ -146,7 +164,7 @@ def place(placements_path, *, masters=None, root_name=None, collection_name=None
     Instances go under one Empty (root_name, default "<set piece> instances") in their own collection.
     Running it again replaces the instances it made before. hide_masters hides each master from the
     render and from this view layer once its instances exist; it stays enabled. Raises ValueError, before any change, when a
-    master is missing.
+    master is missing, or when a generated master is scaled unevenly (squashed or stretched to fit its listed size).
     """
     doc = _read(placements_path)
     bpy.context.view_layer.update()

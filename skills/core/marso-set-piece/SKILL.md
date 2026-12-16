@@ -14,7 +14,8 @@ The saving comes from four rules:
 
 - **One master per shape.** Sixty T-shirts are one mesh. A difference in colour, print, label or wear is a variant of that master, never a new mesh.
 - **Split the structure too.** A stall is poles, a canopy, a table and drapes: each is its own master with its own look, never one block.
-- **Model what is rigid, generate what is soft.** Structure and regular parts are modelled; draped, folded and organic parts are generated.
+- **Model what is rigid, generate what is soft.** Structure and regular parts are modelled; draped, folded and organic parts are generated. A soft part whose generation fails is reported as not made, never modelled by hand.
+- **The list follows the masters.** `size_m` is an estimate until a master exists. When a master's real proportions differ, correct the size and the slots; a master is never squashed to fit the list.
 - **Compute the placement.** Positions come from the script, from a fixed seed, so a layout can be repeated and checked.
 
 This skill makes no geometry, starts no Marso job and places nothing. Adjacent work belongs to siblings, each "when installed":
@@ -92,8 +93,10 @@ The structure is placed from the list like everything else, so its slots come fi
 4. Run `python "<skill>/scripts/set_piece.py" place set_piece.json --out placements.json`.
 5. Read its report. `per_part` gives the instances of each variant; `notes` names any variant no instance uses. Make only the variants the placement list uses.
 6. Hand `placements.json` to the placing skill.
-7. After the first placement, look at the render. If a master's real size differs from its `size_m`, correct the size and the slots that depend on it, then run `place` again with `--force`.
-8. When the placing skill reports the masters' Marso asset IDs and asset turns, record each on its variant in `set_piece.json` as `pbr_asset_id` and `asset_yaw_deg`, and run `place` again with `--force`. Nothing moves; the list now names each master's asset and how to turn it, so another application imports it by ID. The report `place` prints names the masters still without an ID under `without_pbr_asset_id`.
+7. After the first placement, look at the render. If a master's real size differs from its `size_m`, correct the size and the slots that depend on it, then run `place` again with `--force`. A stack's count and height come from the master's real thickness: fewer, thicker shirts, never thinner ones.
+8. When a part is reported as not made, take its part and its slots out of the lists, or keep them marked in `notes` as not made, and run `check` and `place` again. Do not point its slots at another part unless the user agrees.
+9. When feedback changes the layout (more or fewer instances, another mix, another position), change the slots here and run `place` again with `--force`, so the list stays the record of the scene. A layout changed only in the scene makes this list wrong.
+10. When the placing skill reports the masters' Marso asset IDs and asset turns, record each on its variant in `set_piece.json` as `pbr_asset_id` and `asset_yaw_deg`, and run `place` again with `--force`. Nothing moves; the list now names each master's asset and how to turn it, so another application imports it by ID. The report `place` prints names the masters still without an ID under `without_pbr_asset_id`.
 
 `place` cycles each part's variants in a seeded order, so every variant appears before one repeats and neighbours differ. Change `seed` for another arrangement. To fix a look in one place, such as the white shirt facing the street, give that slot a `variants` list.
 
@@ -101,7 +104,7 @@ Done when `place` exits 0, and the instance count for each slot matches what the
 
 ## Hand off
 
-Report the parts by route, the variants of each, the instance count for each part, and where `set_piece.json` and `placements.json` are. Say which choices were inferred from the image, which masters or variants are not made yet, and which masters have no asset ID.
+Report the parts by route, the variants of each, the instance count for each part, and where `set_piece.json` and `placements.json` are. Say which choices were inferred from the image, which masters or variants are not made yet, and which masters have no asset ID. Counts and sizes read from an image are estimates: say so, and never report them as a count of what the image holds.
 
 Done when the final message names both files, every inferred choice and every master without an asset ID.
 
@@ -122,7 +125,8 @@ Done when the final message names both files, every inferred choice and every ma
 - Making a new mesh for each colour: one master per shape, one variant per look.
 - Routing the whole structure as one part: split it into poles, canopy, table and drapes, each with its own look.
 - Generating the frame or the shelves: model structural pieces, so the rails are straight and sized.
-- Modelling a draped garment by hand: generate soft parts once.
+- Modelling a draped garment by hand, also when its generation failed: generate soft parts once, and report a failed one as not made.
+- Forcing a master to its listed width, depth and height: correct `size_m` to the master instead.
 - Listing every visible item as a part: group by shape first, then count instances.
 - Guessing where a rail is for the row that hangs from it: take the row's ends from the rail's own slot.
 - Typing instance positions by hand: let `place` compute them from the slots.
